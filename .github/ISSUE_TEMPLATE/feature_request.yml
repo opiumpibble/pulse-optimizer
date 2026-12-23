@@ -1,0 +1,68 @@
+name: Feature Request
+description: Suggest a new feature or improvement
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting a feature! Please describe what you'd like to see added.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Use Case
+      description: What problem does this solve? What's the use case?
+      placeholder: I often need to quickly switch power plans before gaming...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: How would you like this to work?
+      placeholder: Add a system tray icon with quick power plan switching...
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any alternative solutions or workarounds you've considered?
+      placeholder: Currently I use a shortcut to powercfg.cpl...
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Feature Category
+      options:
+        - System Monitoring (CPU, RAM, GPU, Disk)
+        - Cleanup (new categories, scheduling)
+        - Windows Tweaks (new registry tweaks)
+        - Power Management
+        - Startup Manager
+        - Process Manager
+        - Network & DNS
+        - UI / UX / Localization
+        - CLI / Automation
+        - Packaging / Distribution
+        - Other
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I'm willing to implement this (PR welcome!)
+        - label: I can help test on Windows 11
+        - label: I can help with Spanish translation
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Context
+      description: Mockups, screenshots, related issues, links to similar tools.

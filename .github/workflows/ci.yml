@@ -53,7 +53,6 @@ jobs:
           path: target/release/pulse-optimizer.exe
           retention-days: 30
 
-  # Optional: Create release asset automatically on tag push
   release:
     name: Attach binary to release
     needs: build

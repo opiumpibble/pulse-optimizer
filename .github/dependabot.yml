@@ -1,0 +1,57 @@
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "America/Argentina/Buenos_Aires"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "rust"
+    commit-message:
+      prefix: "deps(cargo)"
+      include: "scope"
+    groups:
+      rust-toolchain:
+        patterns:
+          - "rust-toolchain*"
+        update-types:
+          - "minor"
+          - "patch"
+      gui-deps:
+        patterns:
+          - "egui*"
+          - "eframe*"
+        update-types:
+          - "minor"
+          - "patch"
+      system-deps:
+        patterns:
+          - "sysinfo*"
+          - "winreg*"
+        update-types:
+          - "minor"
+          - "patch"
+      serialization:
+        patterns:
+          - "serde*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "America/Argentina/Buenos_Aires"
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "deps(actions)"
+      include: "scope"

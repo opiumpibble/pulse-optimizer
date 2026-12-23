@@ -1,0 +1,24 @@
+# Git Attributes
+# Normalize line endings for all text files
+* text=auto eol=lf
+
+# Rust files - always LF
+*.rs text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+
+# Binary files - no normalization
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg binary
+*.exe binary
+*.dll binary
+*.pdb binary
+*.lock binary

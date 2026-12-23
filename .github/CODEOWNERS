@@ -1,0 +1,17 @@
+# CODEOWNERS
+# These users will be automatically requested for review on PRs
+
+# Global - all files
+* @opiumpibble
+
+# Critical system files - require extra review
+/src/win.rs @opiumpibble
+/src/tweaks.rs @opiumpibble
+/src/backup.rs @opiumpibble
+
+# CI/CD
+/.github/workflows/ @opiumpibble
+
+# Documentation
+README.md @opiumpibble
+CHANGELOG.md @opiumpibble

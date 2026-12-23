@@ -1,7 +1,6 @@
 ﻿# Rust
 target/
 **/*.rs.bk
-Cargo.lock
 
 # IDE
 .vscode/
@@ -12,3 +11,9 @@ Cargo.lock
 # OS
 .DS_Store
 Thumbs.db
+
+# Local screenshots (add your own to assets/ but don't commit)
+assets/*.png
+assets/*.jpg
+assets/*.gif
+!assets/social-preview.svg

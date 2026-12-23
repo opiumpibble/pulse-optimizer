@@ -1,0 +1,114 @@
+name: Bug Report
+description: Report a bug or unexpected behavior
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please fill out the sections below.
+
+  - type: input
+    id: version
+    attributes:
+      label: Pulse Optimizer Version
+      description: Which version are you running? (Check Help → About or run with --version)
+      placeholder: "v1.0.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: Installation Method
+      description: How did you install Pulse Optimizer?
+      options:
+        - GitHub Release (downloaded .exe)
+        - Built from source (cargo build --release)
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: windows_version
+    attributes:
+      label: Windows Version
+      description: Run `winver` and paste the version/build (e.g., "Windows 10 Pro 22H2 Build 19045")
+      placeholder: "Windows 10 Pro 22H2 Build 19045"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: Clear and concise description of what the bug is.
+      placeholder: When I click on the Cleanup tab, the app crashes...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Steps to reproduce the behavior
+      placeholder: |
+        1. Open Pulse Optimizer
+        2. Go to 'Cleanup' tab
+        3. Click 'Scan'
+        4. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen?
+      placeholder: The scan should complete and show cleanup categories...
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+      description: What actually happened? (Include error messages, crashes, freezes)
+      placeholder: App crashes with "thread 'main' panicked at..." or shows error dialog...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Error Output
+      description: If applicable, paste any error messages, logs, or crash dumps here.
+      render: text
+      placeholder: |
+        thread 'main' panicked at 'index out of bounds', src/widgets.rs:718
+
+  - type: checkboxes
+    id: admin
+    attributes:
+      label: Administrator Permissions
+      description: Does this bug occur when running as Administrator?
+      options:
+        - label: Yes, tested with Admin rights
+        - label: No, tested without Admin rights
+        - label: Not sure / Not tested
+
+  - type: checkboxes
+    id: diagnostic
+    attributes:
+      label: Diagnostic Mode
+      description: Did you try running with `--diagnostic` flag?
+      options:
+        - label: Yes, ran `pulse-optimizer.exe --diagnostic`
+        - label: No
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Context
+      description: Any other information, screenshots, or context about the problem.
+      placeholder: Screenshots, videos, related issues, etc.
