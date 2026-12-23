@@ -2,6 +2,7 @@
 
 use serde::Deserialize;
 
+use crate::i18n::tr;
 use crate::win;
 
 #[derive(Clone, Debug)]
@@ -85,7 +86,7 @@ if ($out.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject $out -Compress
             continue;
         };
         adapters.push(AdapterInfo {
-            name: raw.name.unwrap_or_else(|| "Adaptador".to_string()),
+            name: raw.name.unwrap_or_else(|| "Adapter".to_string()),
             desc: raw.desc.unwrap_or_default(),
             if_index,
             dns4: raw.dns4.unwrap_or_default().trim().to_string(),
@@ -99,7 +100,7 @@ if ($out.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject $out -Compress
 /// Aplica servidores DNS estáticos IPv4 a un adaptador. `None` restaura el DNS automático (DHCP).
 pub fn apply_dns(if_index: u32, servers: Option<&[&str]>) -> Result<(), String> {
     if !win::is_admin() {
-        return Err("Cambiar el DNS requiere permisos de administrador.".to_string());
+        return Err(tr(crate::i18n::Tr::AdminRequiredDns).to_string());
     }
     let script = match servers {
         Some(list) if !list.is_empty() => {
@@ -115,7 +116,7 @@ pub fn apply_dns(if_index: u32, servers: Option<&[&str]>) -> Result<(), String> 
     };
     win::run_powershell(&script)
         .map(|_| ())
-        .map_err(|e| format!("No se pudo aplicar el DNS: {e}"))
+        .map_err(|e| tr(crate::i18n::Tr::DnsApplyFailed).replace("{}", &e).to_string())
 }
 
 /// Vacía la caché de resolución DNS.
@@ -124,7 +125,7 @@ pub fn flush_dns() -> Result<(), String> {
     if out.status.success() {
         Ok(())
     } else {
-        Err("Windows no pudo vaciar la caché DNS.".to_string())
+        Err(tr(crate::i18n::Tr::DnsFlushFailed).to_string())
     }
 }
 

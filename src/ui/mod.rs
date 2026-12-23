@@ -1207,7 +1207,7 @@ impl App {
         theme::apply_style(ctx, &self.p);
         let _ = self.settings.save();
         self.toast(
-            format!("Color de acento: {}", ACCENTS[idx].name),
+            format!("Color de acento: {}", ACCENTS[idx].name()),
             ToastKind::Info,
         );
     }

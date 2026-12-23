@@ -169,6 +169,8 @@ pub enum Tr {
     PowerPlanHigh,
     PowerPlanUltimate,
     PowerPlanNote,
+    PowerPlanCreateFailed,
+    PowerPlanDuplicateFailed,
     SystemTweaks,
     SystemTweaksAdmin,
     FilterAll,
@@ -350,6 +352,37 @@ pub enum Tr {
     Hours,
     Days,
     More,
+
+    // Format / Utility
+    LessThanMin,
+    UptimeDay,
+    UptimeHour,
+    UptimeMin,
+    UptimeSec,
+
+    // NetOps / Network
+    AdminRequiredDns,
+    DnsFlushFailed,
+    DnsApplyFailed,
+    AdapterNotFound,
+
+    // Win / System
+    RecycleBinQueryFailed,
+    RecycleBinEmptyFailed,
+    ProcessTrimFailed,
+    AdminRelaunchFailed,
+    DarkTitlebarFailed,
+    HiddenExecFailed,
+
+    // Theme
+    ColorAmber,
+    ColorCyan,
+    ColorViolet,
+    ColorEmerald,
+
+    // Tweaks
+    TweakRevertFailed,
+    TweakRevertPartial,
 }
 
 struct Translator {
@@ -1295,6 +1328,66 @@ impl Translator {
         es.insert(Tr::Days, "d");
         en.insert(Tr::More, "more");
         es.insert(Tr::More, "más");
+
+        // Format / Utility
+        en.insert(Tr::LessThanMin, "less than 1 min");
+        es.insert(Tr::LessThanMin, "menos de 1 min");
+        en.insert(Tr::UptimeDay, "d");
+        es.insert(Tr::UptimeDay, "d");
+        en.insert(Tr::UptimeHour, "h");
+        es.insert(Tr::UptimeHour, "h");
+        en.insert(Tr::UptimeMin, "min");
+        es.insert(Tr::UptimeMin, "min");
+        en.insert(Tr::UptimeSec, "s");
+        es.insert(Tr::UptimeSec, "s");
+
+        // NetOps / Network
+        en.insert(Tr::AdminRequiredDns, "Changing DNS requires administrator privileges.");
+        es.insert(Tr::AdminRequiredDns, "Cambiar el DNS requiere permisos de administrador.");
+        en.insert(Tr::DnsFlushFailed, "Windows could not flush DNS cache.");
+        es.insert(Tr::DnsFlushFailed, "Windows no pudo vaciar la caché DNS.");
+        en.insert(Tr::DnsApplyFailed, "Could not apply DNS: {}");
+        es.insert(Tr::DnsApplyFailed, "No se pudo aplicar el DNS: {}");
+        en.insert(Tr::AdapterNotFound, "No physical adapters found. Connect a cable or Wi-Fi and press Refresh.");
+        es.insert(Tr::AdapterNotFound, "No se encontraron adaptadores físicos activos. Conecta un cable o Wi-Fi y pulsa Actualizar.");
+
+        // Win / System
+        en.insert(Tr::RecycleBinQueryFailed, "Could not query Recycle Bin (code 0x{:08X})");
+        es.insert(Tr::RecycleBinQueryFailed, "No se pudo consultar la papelera (código 0x{:08X})");
+        en.insert(Tr::RecycleBinEmptyFailed, "Could not empty Recycle Bin (code 0x{:08X})");
+        es.insert(Tr::RecycleBinEmptyFailed, "No se pudo vaciar la papelera (código 0x{:08X})");
+        en.insert(Tr::ProcessTrimFailed, "Could not execute {}: {}");
+        es.insert(Tr::ProcessTrimFailed, "No se pudo ejecutar {}: {}");
+        en.insert(Tr::AdminRelaunchFailed, "Could not relaunch as administrator.");
+        es.insert(Tr::AdminRelaunchFailed, "No se pudo relanzar como administrador.");
+        en.insert(Tr::DarkTitlebarFailed, "Could not set dark titlebar.");
+        es.insert(Tr::DarkTitlebarFailed, "No se pudo forzar la barra de título oscura.");
+        en.insert(Tr::HiddenExecFailed, "Could not execute {}: {}");
+        es.insert(Tr::HiddenExecFailed, "No se pudo ejecutar {}: {}");
+
+        // Power
+        en.insert(Tr::PowerPlanUltimate, "Ultimate Performance");
+        es.insert(Tr::PowerPlanUltimate, "Rendimiento Máximo");
+        en.insert(Tr::PowerPlanCreateFailed, "Windows does not allow creating this power plan in your edition ({})");
+        es.insert(Tr::PowerPlanCreateFailed, "Windows no permite crear este plan de energía en tu edición ({})");
+        en.insert(Tr::PowerPlanDuplicateFailed, "Could not identify the new power plan.");
+        es.insert(Tr::PowerPlanDuplicateFailed, "No se pudo identificar el nuevo plan de energía.");
+
+        // Theme
+        en.insert(Tr::ColorAmber, "Amber");
+        es.insert(Tr::ColorAmber, "Ámbar");
+        en.insert(Tr::ColorCyan, "Cyan");
+        es.insert(Tr::ColorCyan, "Cian");
+        en.insert(Tr::ColorViolet, "Violet");
+        es.insert(Tr::ColorViolet, "Violeta");
+        en.insert(Tr::ColorEmerald, "Emerald");
+        es.insert(Tr::ColorEmerald, "Esmeralda");
+
+        // Tweaks
+        en.insert(Tr::TweakRevertFailed, "Could not revert \"{}\": {}");
+        es.insert(Tr::TweakRevertFailed, "No se pudo revertir \"{}\": {}");
+        en.insert(Tr::TweakRevertPartial, "Could not revert all of \"{}\": {}");
+        es.insert(Tr::TweakRevertPartial, "No se pudo revertir todo de \"{}\": {}");
 
         Self { en, es }
     }

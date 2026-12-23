@@ -7,6 +7,7 @@ use crate::backup::{
     delete_reg_value, enum_subkeys, read_raw, restore_snapshot, write_reg, BackupStore, Hive,
     RawVal, RegData,
 };
+use crate::i18n::tr;
 use crate::win;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -594,11 +595,7 @@ pub fn revert_tweak(id: &str, backup: &mut BackupStore) -> Result<usize, String>
         }
     }
     if !errors.is_empty() {
-        return Err(format!(
-            "No se pudo revertir todo «{}»: {}",
-            t.name,
-            errors.join("; ")
-        ));
+        return Err(tr(crate::i18n::Tr::TweakRevertPartial).replace("{}", t.name).replace("{}", &errors.join("; ")).to_string());
     }
     Ok(restored)
 }

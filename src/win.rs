@@ -5,6 +5,8 @@ use std::os::windows::ffi::OsStrExt;
 use std::os::windows::process::CommandExt;
 use std::process::{Command, Output};
 
+use crate::i18n::tr;
+
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[repr(C)]
@@ -67,10 +69,7 @@ pub fn recycle_bin_info() -> Result<(u64, u64), String> {
     };
     let hr = unsafe { SHQueryRecycleBinW(std::ptr::null(), &mut info) };
     if hr < 0 {
-        return Err(format!(
-            "No se pudo consultar la papelera (código 0x{:08X})",
-            hr as u32
-        ));
+        return Err(tr(crate::i18n::Tr::RecycleBinQueryFailed).replace("{:08X}", &format!("{:08X}", hr as u32)).to_string());
     }
     Ok((info.size.max(0) as u64, info.num_items.max(0) as u64))
 }
@@ -90,10 +89,7 @@ pub fn empty_recycle_bin() -> Result<(), String> {
     if hr >= 0 {
         Ok(())
     } else {
-        Err(format!(
-            "No se pudo vaciar la papelera (código 0x{:08X})",
-            hr as u32
-        ))
+        Err(tr(crate::i18n::Tr::RecycleBinEmptyFailed).replace("{:08X}", &format!("{:08X}", hr as u32)).to_string())
     }
 }
 
@@ -204,7 +200,7 @@ pub fn run_hidden(program: &str, args: &[&str]) -> Result<Output, String> {
         .args(args)
         .creation_flags(CREATE_NO_WINDOW)
         .output()
-        .map_err(|e| format!("No se pudo ejecutar {program}: {e}"))
+        .map_err(|e| tr(crate::i18n::Tr::HiddenExecFailed).replace("{}", program).replace("{}", &e.to_string()).to_string())
 }
 
 fn base64(data: &[u8]) -> String {

@@ -3,6 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use crate::i18n::Tr;
 use egui::epaint::Shadow;
 use egui::{
     Color32, Context, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin, Stroke,
@@ -10,29 +11,35 @@ use egui::{
 };
 
 pub struct Accent {
-    pub name: &'static str,
+    pub name_key: Tr,
     pub primary: Color32,
     pub secondary: Color32,
 }
 
+impl Accent {
+    pub fn name(&self) -> &'static str {
+        crate::i18n::tr(self.name_key)
+    }
+}
+
 pub const ACCENTS: [Accent; 4] = [
     Accent {
-        name: "Cian",
+        name_key: Tr::ColorCyan,
         primary: Color32::from_rgb(0x22, 0xD3, 0xEE),
         secondary: Color32::from_rgb(0x63, 0x66, 0xF1),
     },
     Accent {
-        name: "Violeta",
+        name_key: Tr::ColorViolet,
         primary: Color32::from_rgb(0xA7, 0x8B, 0xFA),
         secondary: Color32::from_rgb(0xEC, 0x48, 0x99),
     },
     Accent {
-        name: "Esmeralda",
+        name_key: Tr::ColorEmerald,
         primary: Color32::from_rgb(0x34, 0xD3, 0x99),
         secondary: Color32::from_rgb(0x0E, 0xA5, 0xE9),
     },
     Accent {
-        name: "Ámbar",
+        name_key: Tr::ColorAmber,
         primary: Color32::from_rgb(0xFB, 0xBF, 0x24),
         secondary: Color32::from_rgb(0xFB, 0x71, 0x85),
     },

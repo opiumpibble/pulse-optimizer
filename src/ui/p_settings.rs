@@ -106,7 +106,7 @@ impl App {
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
                         for (i, a) in ACCENTS.iter().enumerate() {
-                            if accent_tile(ui, &p, a.name, a.primary, i == accent_idx) {
+                            if accent_tile(ui, &p, a.name(), a.primary, i == accent_idx) {
                                 new_accent = Some(i);
                             }
                         }

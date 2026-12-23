@@ -33,7 +33,7 @@ pub fn format_speed(bytes_per_sec: f32) -> String {
     }
 }
 
-/// Formatea segundos como tiempo de actividad legible.
+/// Formatea segundos como tiempo de actividad legible (English base, UI applies translation).
 pub fn format_uptime(secs: u64) -> String {
     let days = secs / 86_400;
     let hours = (secs % 86_400) / 3_600;
@@ -45,7 +45,7 @@ pub fn format_uptime(secs: u64) -> String {
     } else if mins > 0 {
         format!("{mins} min")
     } else {
-        "menos de 1 min".to_string()
+        "less than 1 min".to_string()
     }
 }
 
@@ -137,7 +137,7 @@ pub fn format_unix_date(ts: u64) -> String {
     if ts == 0 {
         return "—".to_string();
     }
-    // Convertimos a fecha UTC; suficiente para mostrar "cuándo" se guardó.
+    // Convert to UTC date; sufficient to show "when" it was saved.
     let days = (ts / 86_400) as i64;
     let secs_of_day = ts % 86_400;
     let (y, m, d) = civil_from_days(days);
