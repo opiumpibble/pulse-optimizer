@@ -123,6 +123,7 @@ pub fn is_protected_process(name: &str) -> bool {
 pub fn trim_working_sets(procs: &[(u32, String)], self_pid: u32) -> usize {
     const PROCESS_QUERY_INFORMATION: u32 = 0x0400;
     const PROCESS_SET_QUOTA: u32 = 0x0100;
+    const MIN_MEM_MB: u64 = 20; // Only trim processes using > 20MB
     let mut trimmed = 0usize;
     for (pid, name) in procs {
         if *pid <= 4 || *pid == self_pid || is_protected_process(name) {
@@ -132,6 +133,20 @@ pub fn trim_working_sets(procs: &[(u32, String)], self_pid: u32) -> usize {
             let handle = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_SET_QUOTA, 0, *pid);
             if handle.is_null() {
                 continue;
+            }
+            // Check memory usage before trimming
+            let mut mem_counters: winapi::um::psapi::PROCESS_MEMORY_COUNTERS_EX = std::mem::zeroed();
+            mem_counters.cb = std::mem::size_of::<winapi::um::psapi::PROCESS_MEMORY_COUNTERS_EX>() as u32;
+            if winapi::um::psapi::GetProcessMemoryInfo(
+                handle as *mut winapi::ctypes::c_void,
+                &mut mem_counters as *mut _ as *mut _,
+                std::mem::size_of::<winapi::um::psapi::PROCESS_MEMORY_COUNTERS_EX>() as u32,
+            ) != 0 {
+                let mem_mb = (mem_counters.PrivateUsage / (1024 * 1024)) as usize;
+                if mem_mb < MIN_MEM_MB as usize {
+                    CloseHandle(handle);
+                    continue; // Skip processes using less than 20MB
+                }
             }
             let ok = SetProcessWorkingSetSize(handle, usize::MAX, usize::MAX);
             CloseHandle(handle);

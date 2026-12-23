@@ -77,8 +77,9 @@ pub struct Monitor {
 
 impl Monitor {
     pub fn new() -> Self {
-        let sys = System::new_all().expect("sysinfo no pudo inicializarse");
-        // Segunda lectura de CPU para tener datos reales desde el primer segundo.
+        let sys = System::new_all().expect("sysinfo failed to initialize");
+        // Warm up CPU metrics: need two readings with a delay for accurate CPU usage
+        // This brief delay (~1s on Windows) ensures accurate CPU % from the first frame
         std::thread::sleep(sysinfo::MINIMUM_CPU_UPDATE_INTERVAL);
         let mut sys = sys;
         sys.refresh_cpu_usage();

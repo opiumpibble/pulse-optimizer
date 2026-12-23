@@ -8,6 +8,7 @@ use crate::format::{app_data_roaming, local_app_data, program_data, windows_dir}
 use crate::win;
 
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+const MAX_SCAN_SECS: u64 = 30; // Timeout for scan operations
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum CleanupId {
@@ -330,8 +331,13 @@ pub fn scan(id: CleanupId, progress: &mut dyn FnMut(u64, u64)) -> ScanResult {
     let mut files = 0u64;
     let mut bytes = 0u64;
     let mut last_emit = Instant::now();
+    let scan_start = Instant::now();
     for dir in &dirs {
         walk_files(dir, &filter, 0, &mut |_path, len| {
+            // Check for timeout
+            if scan_start.elapsed().as_secs() > MAX_SCAN_SECS {
+                return;
+            }
             files += 1;
             bytes += len;
             if last_emit.elapsed() >= Duration::from_millis(90) {
@@ -339,6 +345,14 @@ pub fn scan(id: CleanupId, progress: &mut dyn FnMut(u64, u64)) -> ScanResult {
                 last_emit = Instant::now();
             }
         });
+        // Check timeout between directories
+        if scan_start.elapsed().as_secs() > MAX_SCAN_SECS {
+            return ScanResult {
+                files,
+                bytes,
+                error: Some("Scan timed out".to_string()),
+            };
+        }
     }
 
     if id == CleanupId::ErrorReports {
@@ -396,8 +410,12 @@ pub fn clean(id: CleanupId, progress: &mut dyn FnMut(u64, u64, u64)) -> CleanRes
     let mut bytes = 0u64;
     let mut skipped = 0u64;
     let mut last_emit = Instant::now();
+    let clean_start = Instant::now();
     let mut handle_file =
         |path: &Path, len: u64, files: &mut u64, bytes: &mut u64, skipped: &mut u64| {
+            if clean_start.elapsed().as_secs() > MAX_SCAN_SECS {
+                return;
+            }
             if remove_file_force(path) {
                 *files += 1;
                 *bytes += len;
@@ -412,8 +430,19 @@ pub fn clean(id: CleanupId, progress: &mut dyn FnMut(u64, u64, u64)) -> CleanRes
 
     for dir in &dirs {
         walk_files(dir, &filter, 0, &mut |path, len| {
+            if clean_start.elapsed().as_secs() > MAX_SCAN_SECS {
+                return;
+            }
             handle_file(path, len, &mut files, &mut bytes, &mut skipped);
         });
+        if clean_start.elapsed().as_secs() > MAX_SCAN_SECS {
+            return CleanResult {
+                files,
+                bytes,
+                skipped,
+                error: Some("Clean timed out".to_string()),
+            };
+        }
     }
 
     if id == CleanupId::ErrorReports {
