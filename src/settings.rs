@@ -1,0 +1,57 @@
+//! Ajustes persistentes de la aplicación.
+
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+
+use crate::format::data_dir;
+use crate::i18n::Language;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Settings {
+    /// Índice del color de acento (ver `theme::ACCENTS`).
+    #[serde(default)]
+    pub accent: usize,
+    /// Intervalo de refresco del monitor en segundos (1..=10).
+    #[serde(default = "default_refresh")]
+    pub refresh_secs: u64,
+    /// Idioma de la interfaz.
+    #[serde(default)]
+    pub language: Language,
+}
+
+fn default_refresh() -> u64 {
+    1
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            accent: 0,
+            refresh_secs: 1,
+            language: Language::En,
+        }
+    }
+}
+
+impl Settings {
+    pub fn path() -> PathBuf {
+        data_dir().join("settings.json")
+    }
+
+    pub fn load() -> Self {
+        let mut s = std::fs::read_to_string(Self::path())
+            .ok()
+            .and_then(|txt| serde_json::from_str::<Settings>(&txt).ok())
+            .unwrap_or_default();
+        if s.refresh_secs == 0 || s.refresh_secs > 10 {
+            s.refresh_secs = 1;
+        }
+        s.accent %= crate::theme::ACCENTS.len();
+        s
+    }
+
+    pub fn save(&self) -> Result<(), String> {
+        let txt = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
+        std::fs::write(Self::path(), txt).map_err(|e| format!("No se pudo guardar settings.json: {e}"))
+    }
+}

@@ -1,0 +1,1374 @@
+//! Aplicación Pulse Optimizer: estado, navegación, canales en segundo plano y modales.
+
+mod p_cleanup;
+mod p_dashboard;
+mod p_network;
+mod p_optimize;
+mod p_processes;
+mod p_settings;
+mod p_startup;
+
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::time::{Duration, Instant};
+
+use eframe::CreationContext;
+use egui::{
+    vec2, Align, Align2, Color32, Context, CornerRadius, Frame, Id, Key, Layout, Margin, Modifiers, Order,
+    RichText, ScrollArea, Sense, Stroke, StrokeKind, Ui, ViewportCommand,
+};
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use sysinfo::System;
+
+use crate::backup::BackupStore;
+use crate::cleanup::{self, CatDef, CleanupId, CleanupMsg};
+use crate::format::format_unix_date;
+use crate::i18n::{tr, Tr};
+use crate::monitor::{Monitor, ProcInfo};
+use crate::netops::{self, AdapterInfo, BenchResult};
+use crate::power::{self, PowerKind};
+use crate::settings::Settings;
+use crate::startup::{self, StartupEntry};
+use crate::theme::{
+    self, font_bold, font_display, font_reg, font_semi, mix, with_alpha, Palette, ACCENTS,
+};
+use crate::tweaks::{self, Category, ProfileOutcome, TweakStatus};
+use crate::widgets::{self, paint_icon, BtnKind, Icon};
+use crate::win;
+use crate::format::format_bytes;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Page {
+    Dashboard,
+    Cleanup,
+    Optimize,
+    Startup,
+    Processes,
+    Network,
+    Settings,
+}
+
+const NAV: [(Page, Tr, Icon); 7] = [
+    (Page::Dashboard, Tr::NavDashboard, Icon::Grid),
+    (Page::Cleanup, Tr::NavCleanup, Icon::Sparkles),
+    (Page::Optimize, Tr::NavOptimize, Icon::Bolt),
+    (Page::Startup, Tr::NavStartup, Icon::Power),
+    (Page::Processes, Tr::NavProcesses, Icon::Cpu),
+    (Page::Network, Tr::NavNetwork, Icon::Globe),
+    (Page::Settings, Tr::NavSettings, Icon::Gear),
+];
+
+// ---------------------------------------------------------------------------
+// Estado de limpieza
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CatStatus {
+    Idle,
+    Scanning,
+    Ready,
+    Cleaning,
+}
+
+pub struct CatState {
+    pub def: CatDef,
+    pub status: CatStatus,
+    pub files: u64,
+    pub bytes: u64,
+    pub skipped: u64,
+    pub sel: bool,
+    pub live_files: u64,
+    pub live_bytes: u64,
+    pub live_skipped: u64,
+}
+
+impl CatState {
+    fn new(def: CatDef) -> Self {
+        Self {
+            def,
+            status: CatStatus::Idle,
+            files: 0,
+            bytes: 0,
+            skipped: 0,
+            sel: false,
+            live_files: 0,
+            live_bytes: 0,
+            live_skipped: 0,
+        }
+    }
+}
+
+pub struct CleanupUi {
+    pub cats: Vec<CatState>,
+    pub scan_started: bool,
+    pub scanning: bool,
+    pub cleaning: bool,
+    pub session_files: u64,
+    pub session_bytes: u64,
+    pub session_skipped: u64,
+    pub session_errors: Vec<String>,
+    pub clean_ids: Vec<CleanupId>,
+    pub clean_target_bytes: u64,
+    pub clean_target_files: u64,
+}
+
+// ---------------------------------------------------------------------------
+// Avisos, confirmaciones y otros estados
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ToastKind {
+    Success,
+    Info,
+    Error,
+    Warn,
+}
+
+struct Toast {
+    text: String,
+    kind: ToastKind,
+    born: Instant,
+}
+
+pub enum ConfirmAction {
+    CleanSelection,
+    ApplyProfile(&'static str),
+    RestoreAllTweaks,
+    RestoreBackups,
+    KillProcess { pid: u32, name: String },
+}
+
+pub struct Confirm {
+    pub title: String,
+    pub message: String,
+    pub confirm_label: String,
+    pub danger: bool,
+    pub action: ConfirmAction,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ProcSort {
+    Name,
+    Cpu,
+    Mem,
+}
+
+pub enum NetOp {
+    Dns { result: Result<(), String>, adapters: Option<Vec<AdapterInfo>> },
+    Load(Result<Vec<AdapterInfo>, String>),
+}
+
+// ---------------------------------------------------------------------------
+// Aplicación
+// ---------------------------------------------------------------------------
+
+pub struct App {
+    pub page: Page,
+    pub p: Palette,
+    pub accent_idx: usize,
+    pub settings: Settings,
+    pub is_admin: bool,
+
+    pub monitor: Monitor,
+    pub backup: BackupStore,
+    pub pending_page: Option<Page>,
+
+    toast: Option<Toast>,
+    confirm: Option<Confirm>,
+
+    // Resumen
+    pub ram_rx: Option<Receiver<(usize, u64)>>,
+
+    // Limpieza
+    pub cu: CleanupUi,
+    cleanup_tx: Sender<CleanupMsg>,
+    cleanup_rx: Receiver<CleanupMsg>,
+
+    // Optimización
+    pub tweak_status: Vec<(&'static str, TweakStatus)>,
+    pub tweak_cat: Option<Category>,
+    pub active_plan: String,
+    pub active_plan_kind: Option<PowerKind>,
+    pub last_tweak_refresh: Option<Instant>,
+
+    // Inicio
+    pub startup_entries: Vec<StartupEntry>,
+    pub startup_loaded: bool,
+    pub startup_search: String,
+
+    // Procesos
+    pub proc_search: String,
+    pub proc_sort: ProcSort,
+    pub proc_asc: bool,
+
+    // Red
+    pub adapters: Vec<AdapterInfo>,
+    pub adapters_loaded: bool,
+    pub net_rx: Option<Receiver<NetOp>>,
+    pub net_busy: Option<String>,
+    pub bench: Option<Vec<BenchResult>>,
+    pub bench_rx: Option<Receiver<Vec<BenchResult>>>,
+}
+
+impl App {
+    pub fn new(cc: &CreationContext<'_>, settings: Settings, start: Page) -> Self {
+        let ctx = &cc.egui_ctx;
+        theme::setup_fonts(ctx);
+        let accent_idx = settings.accent % ACCENTS.len();
+        let p = Palette::new(accent_idx);
+        theme::apply_style(ctx, &p);
+
+        if let Ok(handle) = cc.window_handle() {
+            if let RawWindowHandle::Win32(h) = handle.as_raw() {
+                win::set_dark_titlebar(h.hwnd.get());
+            }
+        }
+
+        let monitor = Monitor::new();
+        let backup = BackupStore::load();
+        let (cleanup_tx, cleanup_rx) = mpsc::channel();
+        let cats = cleanup::definitions().into_iter().map(CatState::new).collect();
+
+        let mut app = Self {
+            page: start,
+            p,
+            accent_idx,
+            settings,
+            is_admin: win::is_admin(),
+            monitor,
+            backup,
+            pending_page: None,
+            toast: None,
+            confirm: None,
+            ram_rx: None,
+            cu: CleanupUi {
+                cats,
+                scan_started: false,
+                scanning: false,
+                cleaning: false,
+                session_files: 0,
+                session_bytes: 0,
+                session_skipped: 0,
+                session_errors: Vec::new(),
+                clean_ids: Vec::new(),
+                clean_target_bytes: 0,
+                clean_target_files: 0,
+            },
+            cleanup_tx,
+            cleanup_rx,
+            tweak_status: Vec::new(),
+            tweak_cat: None,
+            active_plan: "Plan de energía de Windows".to_string(),
+            active_plan_kind: None,
+            last_tweak_refresh: None,
+            startup_entries: Vec::new(),
+            startup_loaded: false,
+            startup_search: String::new(),
+            proc_search: String::new(),
+            proc_sort: ProcSort::Cpu,
+            proc_asc: false,
+            adapters: Vec::new(),
+            adapters_loaded: false,
+            net_rx: None,
+            net_busy: None,
+            bench: None,
+            bench_rx: None,
+        };
+        app.spawn_load_adapters(ctx);
+        app
+    }
+
+    // -----------------------------------------------------------------------
+    // Avisos
+    // -----------------------------------------------------------------------
+
+    pub fn toast(&mut self, text: impl Into<String>, kind: ToastKind) {
+        self.toast = Some(Toast {
+            text: text.into(),
+            kind,
+            born: Instant::now(),
+        });
+    }
+
+    fn toast_color(&self, kind: ToastKind) -> Color32 {
+        match kind {
+            ToastKind::Success => self.p.green,
+            ToastKind::Info => self.p.accent,
+            ToastKind::Error => self.p.red,
+            ToastKind::Warn => self.p.amber,
+        }
+    }
+
+    fn toast_icon(kind: ToastKind) -> Icon {
+        match kind {
+            ToastKind::Success => Icon::Check,
+            ToastKind::Info => Icon::Info,
+            ToastKind::Error => Icon::Close,
+            ToastKind::Warn => Icon::Warn,
+        }
+    }
+
+    fn draw_toast(&mut self, ctx: &Context) {
+        let Some(t) = &self.toast else { return };
+        let elapsed = t.born.elapsed();
+        let life = Duration::from_secs_f32(if t.kind == ToastKind::Error { 6.0 } else { 4.5 });
+        if elapsed >= life {
+            self.toast = None;
+            return;
+        }
+        ctx.request_repaint_after(life - elapsed);
+        let color = self.toast_color(t.kind);
+        let p = self.p;
+        let text = t.text.clone();
+        let kind = t.kind;
+        let progress = (elapsed.as_secs_f32() / life.as_secs_f32()).clamp(0.0, 1.0);
+        egui::Area::new(Id::new("pulse_toast"))
+            .order(Order::Foreground)
+            .anchor(Align2::RIGHT_BOTTOM, vec2(-20.0, -20.0))
+            .interactable(false)
+            .show(ctx, |ui| {
+                let fade = ((1.0 - progress) * 8.0).clamp(0.0, 1.0);
+                let a = |c: Color32, alpha: f32| with_alpha(c, (alpha.clamp(0.0, 1.0) * 255.0) as u8);
+                Frame::new()
+                    .fill(a(mix(p.card_2, color, 0.10), fade))
+                    .stroke(Stroke::new(1.0, a(color, 0.55 * fade)))
+                    .corner_radius(13)
+                    .inner_margin(Margin::symmetric(14, 11))
+                    .shadow(egui::epaint::Shadow {
+                        offset: [0, 8],
+                        blur: 24,
+                        spread: 0,
+                        color: Color32::from_black_alpha(110),
+                    })
+                    .show(ui, |ui| {
+                        ui.set_max_width(430.0);
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 10.0;
+                            let (irect, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
+                            let painter = ui.painter_at(irect);
+                            painter.circle_filled(irect.center(), 11.0, a(color, 0.18 * fade));
+                            paint_icon(&painter, irect.shrink(5.0), Self::toast_icon(kind), a(color, fade), 1.25);
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(text)
+                                        .font(font_semi(13.0))
+                                        .color(a(p.text, fade)),
+                                )
+                                .wrap(),
+                            );
+                        });
+                    });
+            });
+    }
+
+    // -----------------------------------------------------------------------
+    // Confirmaciones
+    // -----------------------------------------------------------------------
+
+    pub fn ask(&mut self, confirm: Confirm) {
+        self.confirm = Some(confirm);
+    }
+
+    fn draw_confirm(&mut self, ctx: &Context) {
+        let Some(c) = &self.confirm else { return };
+        let p = self.p;
+        let title = c.title.clone();
+        let message = c.message.clone();
+        let confirm_label = c.confirm_label.clone();
+        let danger = c.danger;
+        let icon = if danger { Icon::Warn } else { Icon::Info };
+        let accent = if danger { p.amber } else { p.accent };
+        let mut decision: Option<bool> = None;
+        let modal = egui::Modal::new(Id::new("pulse_confirm"))
+            .backdrop_color(Color32::from_black_alpha(165))
+            .frame(
+                Frame::new()
+                    .fill(p.card)
+                    .stroke(Stroke::new(1.0, p.border_strong))
+                    .corner_radius(18)
+                    .inner_margin(Margin::same(22))
+                    .shadow(egui::epaint::Shadow {
+                        offset: [0, 16],
+                        blur: 44,
+                        spread: 0,
+                        color: Color32::from_black_alpha(150),
+                    }),
+            )
+            .show(ctx, |ui| {
+                ui.set_width(430.0);
+                ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
+                ui.horizontal(|ui| {
+                    let (irect, _) = ui.allocate_exact_size(vec2(38.0, 38.0), Sense::hover());
+                    let painter = ui.painter_at(irect);
+                    painter.circle_filled(irect.center(), 19.0, with_alpha(accent, 30));
+                    paint_icon(&painter, irect.shrink(10.0), icon, accent, 1.1);
+                    ui.add_space(2.0);
+                    ui.label(RichText::new(&title).font(font_bold(18.0)).color(p.text));
+                });
+                ui.label(RichText::new(&message).font(font_reg(13.5)).color(p.text_2));
+                ui.add_space(6.0);
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    let kind = if danger { BtnKind::Danger } else { BtnKind::Primary };
+                    if widgets::button(ui, &p, &confirm_label, None, kind, true).clicked() {
+                        decision = Some(true);
+                    }
+                    if widgets::button(ui, &p, tr(Tr::Cancel), None, BtnKind::Secondary, true).clicked() {
+                        decision = Some(false);
+                    }
+                });
+            });
+        let esc = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+        if modal.should_close() || modal.backdrop_response.clicked() || esc {
+            decision = Some(false);
+        }
+        if let Some(ok) = decision {
+            let c = self.confirm.take().unwrap();
+            if ok {
+                self.run_confirm(c.action, ctx);
+            }
+        }
+    }
+
+    fn run_confirm(&mut self, action: ConfirmAction, ctx: &Context) {
+        match action {
+            ConfirmAction::CleanSelection => self.start_clean(ctx),
+            ConfirmAction::ApplyProfile(id) => self.apply_profile(id),
+            ConfirmAction::RestoreAllTweaks => self.restore_all_tweaks(),
+            ConfirmAction::RestoreBackups => {
+                if self.backup.entries.is_empty() {
+                    self.toast(tr(Tr::DataBackups), ToastKind::Info);
+                } else {
+                    let (restored, failed) = self.backup.restore_all();
+                    self.mark_tweaks_dirty();
+                    if failed > 0 {
+                        self.toast(
+                            format!("{} {}. {} {} ({}).", tr(Tr::FilesFound), restored, tr(Tr::CategorySkipped), failed, tr(Tr::AdminRequired)),
+                            ToastKind::Warn,
+                        );
+                    } else {
+                        self.toast(format!("{} ({})", tr(Tr::CleanupComplete), restored), ToastKind::Success);
+                    }
+                }
+            }
+            ConfirmAction::KillProcess { pid, name } => {
+                if self.monitor.kill_process(pid) {
+                    self.toast(format!("{} {} (PID {})", tr(Tr::KillConfirmTitle), name, pid), ToastKind::Success);
+                } else {
+                    self.toast(
+                        format!("{} {}. {}", tr(Tr::KillConfirmTitle), name, tr(Tr::AdminNeeded)),
+                        ToastKind::Error,
+                    );
+                }
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Navegación y estado de páginas
+    // -----------------------------------------------------------------------
+
+    fn go_to(&mut self, page: Page, ctx: &Context) {
+        if self.page == page {
+            return;
+        }
+        self.page = page;
+        match page {
+            Page::Cleanup => {
+                if !self.cu.scan_started {
+                    self.start_scan(ctx);
+                }
+            }
+            Page::Optimize => self.refresh_optimize(),
+            Page::Startup => self.ensure_startup(),
+            Page::Network => self.ensure_adapters(ctx),
+            _ => {}
+        }
+    }
+
+    pub fn ensure_startup(&mut self) {
+        if !self.startup_loaded {
+            self.startup_entries = startup::load_entries();
+            self.startup_loaded = true;
+        }
+    }
+
+    pub fn mark_tweaks_dirty(&mut self) {
+        self.last_tweak_refresh = None;
+    }
+
+    pub fn refresh_optimize(&mut self) {
+        self.tweak_status = tweaks::all_tweaks()
+            .iter()
+            .map(|t| (t.id, tweaks::status(t)))
+            .collect();
+        self.refresh_power();
+        self.last_tweak_refresh = Some(Instant::now());
+    }
+
+    fn refresh_power(&mut self) {
+        let (name, kind) = power::active_plan();
+        self.active_plan = name;
+        self.active_plan_kind = kind;
+    }
+
+    pub fn status_of(&self, id: &str) -> TweakStatus {
+        self.tweak_status
+            .iter()
+            .find(|(tid, _)| *tid == id)
+            .map(|(_, s)| *s)
+            .unwrap_or(TweakStatus::Inactive)
+    }
+
+    pub fn toggle_tweak(&mut self, id: &str) {
+        let Some(t) = tweaks::find_tweak(id) else { return };
+        let st = tweaks::status(t);
+        let result = if st == TweakStatus::Inactive {
+            tweaks::apply_tweak(id, &mut self.backup)
+                .map(|_| format!("{} {}", tr(Tr::OptimizeTitle), t.name))
+        } else {
+            tweaks::revert_tweak(id, &mut self.backup)
+                .map(|_| format!("{} {}", tr(Tr::RestoreAll), t.name))
+        };
+        match result {
+            Ok(msg) => self.toast(msg, ToastKind::Success),
+            Err(e) => self.toast(e, ToastKind::Error),
+        }
+        self.refresh_optimize();
+    }
+
+    pub fn apply_profile(&mut self, id: &str) {
+        let Some(profile) = tweaks::PROFILES.iter().find(|p| p.id == id) else { return };
+        let name = profile.name;
+        let ProfileOutcome {
+            applied,
+            already_active,
+            admin_needed,
+            failed,
+        } = tweaks::apply_profile(id, &mut self.backup);
+        let mut msg = if applied > 0 {
+            format!("{name}: {applied} {}", tr(Tr::Applied))
+        } else {
+            format!("{name}: {}", tr(Tr::StatusInactive))
+        };
+        if already_active > 0 {
+            msg.push_str(&format!(", {already_active} {}", tr(Tr::Applied)));
+        }
+        if !admin_needed.is_empty() {
+            msg.push_str(&format!(", {} {}", admin_needed.len(), tr(Tr::AdminNeeded)));
+        }
+        if !failed.is_empty() {
+            msg.push_str(&format!(", {} {} ({})", failed.len(), tr(Tr::StatusPartial), failed[0]));
+        }
+        let kind = if !failed.is_empty() || (applied == 0 && !admin_needed.is_empty()) {
+            ToastKind::Warn
+        } else {
+            ToastKind::Success
+        };
+        self.toast(msg, kind);
+        self.refresh_optimize();
+    }
+
+    pub fn restore_all_tweaks(&mut self) {
+        let mut restored = 0usize;
+        let mut skipped_admin = 0usize;
+        let mut failed = 0usize;
+        let mut first_err: Option<String> = None;
+        for t in tweaks::all_tweaks() {
+            if tweaks::status(t) == TweakStatus::Inactive {
+                continue;
+            }
+            if t.admin && !win::is_admin() {
+                skipped_admin += 1;
+                continue;
+            }
+            match tweaks::revert_tweak(t.id, &mut self.backup) {
+                Ok(_) => restored += 1,
+                Err(e) => {
+                    failed += 1;
+                    if first_err.is_none() {
+                        first_err = Some(e);
+                    }
+                }
+            }
+        }
+        let mut msg = if restored > 0 {
+            format!("{} {}", tr(Tr::RestoreAll), restored)
+        } else if failed == 0 && skipped_admin == 0 {
+            tr(Tr::NoFilesFound).to_string()
+        } else {
+            tr(Tr::Error).to_string()
+        };
+        if skipped_admin > 0 {
+            msg.push_str(&format!(" · {skipped_admin} {}", tr(Tr::AdminNeeded)));
+        }
+        if let Some(e) = first_err {
+            msg.push_str(&format!(" · {e}"));
+        }
+        let kind = if failed > 0 || (restored == 0 && skipped_admin > 0) {
+            ToastKind::Warn
+        } else {
+            ToastKind::Success
+        };
+        self.toast(msg, kind);
+        self.refresh_optimize();
+    }
+
+    pub fn set_power_plan(&mut self, kind: PowerKind) {
+        match power::set_power_plan(kind) {
+            Ok(_) => {
+                self.refresh_power();
+                self.toast(
+                    format!("{}: {} ({})", tr(Tr::PowerPlanTitle), kind.label(), self.active_plan),
+                    ToastKind::Success,
+                );
+            }
+            Err(e) => self.toast(format!("{} {}", tr(Tr::Error), e), ToastKind::Error),
+        }
+    }
+
+    pub fn request_restore_tweaks(&mut self) {
+        let active = tweaks::all_tweaks()
+            .iter()
+            .filter(|t| tweaks::status(t) != TweakStatus::Inactive)
+            .count();
+        if active == 0 {
+            self.toast(tr(Tr::NoFilesFound), ToastKind::Info);
+            return;
+        }
+        let msg = if self.is_admin {
+            format!(
+                "{} {} {} {}. {} {}.",
+                tr(Tr::RestoreAll), active, tr(Tr::OptimizeTitle), tr(Tr::BackupCount),
+                tr(Tr::RestoreAllConfirm), tr(Tr::RestoreAllConfirmAdmin)
+            )
+        } else {
+            format!(
+                "{} {} {} {}. {}.",
+                tr(Tr::RestoreAll), active, tr(Tr::OptimizeTitle), tr(Tr::AdminNeeded),
+                tr(Tr::RestoreAllConfirmAdmin)
+            )
+        };
+        self.ask(Confirm {
+            title: tr(Tr::RestoreAll).to_string(),
+            message: msg,
+            confirm_label: tr(Tr::RestoreAll).to_string(),
+            danger: false,
+            action: ConfirmAction::RestoreAllTweaks,
+        });
+    }
+
+    // -----------------------------------------------------------------------
+    // Limpieza: análisis y borrado en segundo plano
+    // -----------------------------------------------------------------------
+
+    pub fn start_scan(&mut self, ctx: &Context) {
+        if self.cu.scanning || self.cu.cleaning {
+            return;
+        }
+        self.cu.scan_started = true;
+        self.cu.scanning = true;
+        for c in &mut self.cu.cats {
+            c.live_files = 0;
+            c.live_bytes = 0;
+            c.live_skipped = 0;
+        }
+        let ids: Vec<CleanupId> = self.cu.cats.iter().map(|c| c.def.id).collect();
+        cleanup::spawn_scan(ids, self.cleanup_tx.clone(), ctx.clone());
+    }
+
+    pub fn cleanable(&self, c: &CatState) -> bool {
+        self.is_admin || !c.def.needs_admin
+    }
+
+    pub fn selected_clean_ids(&self) -> Vec<CleanupId> {
+        self.cu
+            .cats
+            .iter()
+            .filter(|c| c.sel && c.bytes > 0 && self.cleanable(c))
+            .map(|c| c.def.id)
+            .collect()
+    }
+
+    pub fn request_clean(&mut self) {
+        if self.cu.scanning || self.cu.cleaning {
+            return;
+        }
+        let ids = self.selected_clean_ids();
+        if ids.is_empty() {
+            self.toast(tr(Tr::CleanSelection), ToastKind::Info);
+            return;
+        }
+        let mut total_bytes = 0u64;
+        let mut total_files = 0u64;
+        let mut lines: Vec<String> = Vec::new();
+        for c in &self.cu.cats {
+            if ids.contains(&c.def.id) {
+                total_bytes += c.bytes;
+                total_files += c.files;
+                lines.push(format!("• {} ({})", c.def.name, format_bytes(c.bytes)));
+            }
+        }
+        let mut list = lines.join("\n");
+        if lines.len() > 6 {
+            list = lines[..6].join("\n");
+            list.push_str(&format!("\n... {} {} {}", lines.len() - 6, tr(Tr::Categories), tr(Tr::More)));
+        }
+        let message = format!(
+            "{} {total_files} {} ({}). {}\n\n{list}",
+            tr(Tr::FilesFound),
+            tr(Tr::FilesDeleted),
+            tr(Tr::CleanupComplete),
+            format_bytes(total_bytes)
+        );
+        self.ask(Confirm {
+            title: tr(Tr::CleanSelection).to_string(),
+            message,
+            confirm_label: tr(Tr::CleanSelection).to_string(),
+            danger: true,
+            action: ConfirmAction::CleanSelection,
+        });
+    }
+
+    fn start_clean(&mut self, ctx: &Context) {
+        let ids = self.selected_clean_ids();
+        if ids.is_empty() || self.cu.cleaning {
+            return;
+        }
+        self.cu.cleaning = true;
+        self.cu.session_files = 0;
+        self.cu.session_bytes = 0;
+        self.cu.session_skipped = 0;
+        self.cu.session_errors.clear();
+        self.cu.clean_ids = ids.clone();
+        self.cu.clean_target_bytes = self
+            .cu
+            .cats
+            .iter()
+            .filter(|c| ids.contains(&c.def.id))
+            .map(|c| c.bytes)
+            .sum();
+        self.cu.clean_target_files = self
+            .cu
+            .cats
+            .iter()
+            .filter(|c| ids.contains(&c.def.id))
+            .map(|c| c.files)
+            .sum();
+        // Reiniciamos los contadores de las categorías elegidas para mostrar el progreso real.
+        for c in &mut self.cu.cats {
+            if ids.contains(&c.def.id) {
+                c.files = 0;
+                c.bytes = 0;
+                c.skipped = 0;
+                c.live_files = 0;
+                c.live_bytes = 0;
+                c.live_skipped = 0;
+                c.sel = false;
+            }
+        }
+        cleanup::spawn_clean(ids, self.cleanup_tx.clone(), ctx.clone());
+    }
+
+    fn handle_cleanup_msgs(&mut self, ctx: &Context) {
+        while let Ok(msg) = self.cleanup_rx.try_recv() {
+            match msg {
+                CleanupMsg::ScanStarted(id) => {
+                    if let Some(c) = self.cu.cats.iter_mut().find(|c| c.def.id == id) {
+                        c.status = CatStatus::Scanning;
+                        c.live_files = 0;
+                        c.live_bytes = 0;
+                    }
+                }
+                CleanupMsg::ScanProgress { id, files, bytes } => {
+                    if let Some(c) = self.cu.cats.iter_mut().find(|c| c.def.id == id) {
+                        c.live_files = files;
+                        c.live_bytes = bytes;
+                    }
+                }
+                CleanupMsg::ScanDone { id, files, bytes, error } => {
+                    let is_admin = self.is_admin;
+                    if let Some(c) = self.cu.cats.iter_mut().find(|c| c.def.id == id) {
+                        c.status = CatStatus::Ready;
+                        c.files = files;
+                        c.bytes = bytes;
+                        c.skipped = 0;
+                        c.sel = bytes > 0 && (is_admin || !c.def.needs_admin);
+                    }
+                    if let Some(e) = error {
+                        self.toast(format!("{} {}: {e}", tr(Tr::Error), cleanup::name_of(id)), ToastKind::Error);
+                    }
+                }
+                CleanupMsg::CleanStarted(ids) => {
+                    for id in ids {
+                        if let Some(c) = self.cu.cats.iter_mut().find(|c| c.def.id == id) {
+                            c.status = CatStatus::Cleaning;
+                            c.live_files = 0;
+                            c.live_bytes = 0;
+                            c.live_skipped = 0;
+                        }
+                    }
+                }
+                CleanupMsg::CleanProgress { id, files, bytes, skipped } => {
+                    if let Some(c) = self.cu.cats.iter_mut().find(|c| c.def.id == id) {
+                        c.live_files = files;
+                        c.live_bytes = bytes;
+                        c.live_skipped = skipped;
+                    }
+                }
+                CleanupMsg::CleanDone { id, files, bytes, skipped, error } => {
+                    if let Some(c) = self.cu.cats.iter_mut().find(|c| c.def.id == id) {
+                        c.status = CatStatus::Ready;
+                        c.files = files;
+                        c.bytes = bytes;
+                        c.skipped = skipped;
+                        c.sel = false;
+                    }
+                    self.cu.session_files += files;
+                    self.cu.session_bytes += bytes;
+                    self.cu.session_skipped += skipped;
+                    if let Some(e) = error {
+                        self.cu.session_errors.push(format!("{}: {e}", cleanup::name_of(id)));
+                    }
+                }
+                CleanupMsg::AllDone => {
+                    if self.cu.cleaning {
+                        self.cu.cleaning = false;
+                        self.cu.scanning = false;
+                        let bytes = self.cu.session_bytes;
+                        let files = self.cu.session_files;
+                        let skipped = self.cu.session_skipped;
+                        let errs = self.cu.session_errors.clone();
+                        if bytes > 0 {
+                            let mut msg = format!("{} {} ({} {})", tr(Tr::CleanupComplete), format_bytes(bytes), files, tr(Tr::FilesDeleted));
+                            if skipped > 0 {
+                                msg.push_str(&format!(" · {skipped} {}", tr(Tr::CategorySkipped)));
+                            }
+                            self.toast(msg, ToastKind::Success);
+                        } else if !errs.is_empty() {
+                            self.toast(format!("{} {}", tr(Tr::CleanupErrors), errs[0]), ToastKind::Error);
+                        } else if skipped > 0 {
+                            self.toast(
+                                format!("{}. {} {}", tr(Tr::CleanupNothing), skipped, tr(Tr::CleanupNote)),
+                                ToastKind::Warn,
+                            );
+                        } else {
+                            self.toast(tr(Tr::CleanupNothing), ToastKind::Info);
+                        }
+                    } else {
+                        self.cu.scanning = false;
+                    }
+                }
+            }
+        }
+        let _ = ctx;
+    }
+
+    // -----------------------------------------------------------------------
+    // Red
+    // -----------------------------------------------------------------------
+
+    pub fn ensure_adapters(&mut self, ctx: &Context) {
+        if !self.adapters_loaded && self.net_rx.is_none() && self.net_busy.is_none() {
+            self.spawn_load_adapters(ctx);
+        }
+    }
+
+    pub fn spawn_load_adapters(&mut self, ctx: &Context) {
+        if self.net_rx.is_some() {
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        self.net_rx = Some(rx);
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let res = netops::list_adapters();
+            let _ = tx.send(NetOp::Load(res));
+            ctx.request_repaint();
+        });
+    }
+
+    pub fn adapters_busy(&self) -> bool {
+        self.net_rx.is_some() || self.net_busy.is_some()
+    }
+
+    pub fn apply_dns_to(&mut self, if_index: u32, servers: Option<Vec<String>>, adapter_name: String, ctx: &Context) {
+        if !self.is_admin {
+            self.toast(tr(Tr::AdminBannerNetwork), ToastKind::Warn);
+            return;
+        }
+        if self.net_rx.is_some() || self.net_busy.is_some() {
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        self.net_rx = Some(rx);
+        let label = match &servers {
+            Some(list) if !list.is_empty() => format!("{} {}", tr(Tr::DnsApplying), adapter_name),
+            _ => format!("{} {}", tr(Tr::DnsFlushSuccess), adapter_name),
+        };
+        self.net_busy = Some(label);
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let refs: Option<Vec<&str>> = servers.as_ref().map(|v| v.iter().map(|s| s.as_str()).collect());
+            let result = netops::apply_dns(if_index, refs.as_deref());
+            let adapters = if result.is_ok() {
+                Some(netops::list_adapters().unwrap_or_default())
+            } else {
+                None
+            };
+            let _ = tx.send(NetOp::Dns { result, adapters });
+            ctx.request_repaint();
+        });
+    }
+
+    pub fn flush_dns(&mut self) {
+        match netops::flush_dns() {
+            Ok(_) => self.toast(tr(Tr::DnsFlushSuccess), ToastKind::Success),
+            Err(e) => self.toast(e, ToastKind::Error),
+        }
+    }
+
+    pub fn start_bench(&mut self, ctx: &Context) {
+        if self.bench_rx.is_some() {
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        self.bench_rx = Some(rx);
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let res = netops::bench_dns();
+            let _ = tx.send(res);
+            ctx.request_repaint();
+        });
+    }
+
+    fn handle_net_msgs(&mut self) {
+        if let Some(rx) = &self.net_rx {
+            match rx.try_recv() {
+                Ok(op) => {
+                    self.net_rx = None;
+                    match op {
+                        NetOp::Load(res) => {
+                            self.net_busy = None;
+                            match res {
+                                Ok(list) => {
+                                    self.adapters = list;
+                                    self.adapters_loaded = true;
+                                }
+                                Err(e) => {
+                                    self.adapters_loaded = true;
+                                    self.toast(format!("{} {}", tr(Tr::Error), e), ToastKind::Error);
+                                }
+                            }
+                        }
+                        NetOp::Dns { result, adapters } => {
+                            self.net_busy = None;
+                            match result {
+                                Ok(_) => {
+                                    if let Some(list) = adapters {
+                                        self.adapters = list;
+                                        self.adapters_loaded = true;
+                                    }
+                                    self.toast(tr(Tr::DnsFlushSuccess), ToastKind::Success);
+                                }
+                                Err(e) => self.toast(e, ToastKind::Error),
+                            }
+                        }
+                    }
+                }
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    self.net_rx = None;
+                    self.net_busy = None;
+                }
+                Err(mpsc::TryRecvError::Empty) => {}
+            }
+        }
+        if let Some(rx) = &self.bench_rx {
+            match rx.try_recv() {
+                Ok(results) => {
+                    self.bench_rx = None;
+                    self.bench = Some(results);
+                    self.toast(tr(Tr::DnsBenchRunning), ToastKind::Info);
+                }
+                Err(mpsc::TryRecvError::Disconnected) => self.bench_rx = None,
+                Err(mpsc::TryRecvError::Empty) => {}
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Resumen: liberar RAM
+    // -----------------------------------------------------------------------
+
+    pub fn free_ram(&mut self, ctx: &Context) {
+        if self.ram_rx.is_some() {
+            return;
+        }
+        let procs: Vec<(u32, String)> = self
+            .monitor
+            .processes
+            .iter()
+            .map(|p: &ProcInfo| (p.pid, p.name.clone()))
+            .collect();
+        let self_pid = std::process::id();
+        let (tx, rx) = mpsc::channel();
+        self.ram_rx = Some(rx);
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let mut before_sys = System::new().expect("inicializar sysinfo");
+            before_sys.refresh_memory();
+            let before = before_sys.available_memory();
+            let trimmed = win::trim_working_sets(&procs, self_pid);
+            std::thread::sleep(Duration::from_millis(200));
+            let mut after_sys = System::new().expect("inicializar sysinfo");
+            after_sys.refresh_memory();
+            let after = after_sys.available_memory();
+            let freed = after.saturating_sub(before);
+            let _ = tx.send((trimmed, freed));
+            ctx.request_repaint();
+        });
+    }
+
+    pub fn empty_recycle_bin(&mut self) {
+        match win::recycle_bin_info() {
+            Ok((bytes, items)) if items > 0 => match win::empty_recycle_bin() {
+                Ok(_) => self.toast(
+                    format!("{} {} ({} {})", tr(Tr::ActionEmptyBin), format_bytes(bytes), items, tr(Tr::FilesDeleted)),
+                    ToastKind::Success,
+                ),
+                Err(e) => self.toast(e, ToastKind::Error),
+            },
+            Ok(_) => self.toast(tr(Tr::CleanupNothing), ToastKind::Info),
+            Err(e) => self.toast(e, ToastKind::Error),
+        }
+    }
+
+    fn handle_other_msgs(&mut self) {
+        if let Some(rx) = &self.ram_rx {
+            match rx.try_recv() {
+                Ok((trimmed, freed)) => {
+                    self.ram_rx = None;
+                    self.monitor.refresh_memory_only();
+                    if trimmed == 0 {
+                        self.toast(
+                            tr(Tr::AdminNeeded),
+                            ToastKind::Warn,
+                        );
+                    } else if freed > 5 * 1024 * 1024 {
+                        self.toast(
+                            format!(
+                                "{} {} · {} {}.",
+                                tr(Tr::ActionFreeRam), format_bytes(freed), trimmed, tr(Tr::FilesDeleted)
+                            ),
+                            ToastKind::Success,
+                        );
+                    } else {
+                        self.toast(
+                            format!("{} {} {}", tr(Tr::ActionFreeRam), trimmed, tr(Tr::FilesDeleted)),
+                            ToastKind::Info,
+                        );
+                    }
+                }
+                Err(mpsc::TryRecvError::Disconnected) => self.ram_rx = None,
+                Err(mpsc::TryRecvError::Empty) => {}
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Ajustes
+    // -----------------------------------------------------------------------
+
+    pub fn set_accent(&mut self, ctx: &Context, idx: usize) {
+        let idx = idx % ACCENTS.len();
+        self.accent_idx = idx;
+        self.settings.accent = idx;
+        self.p = Palette::new(idx);
+        theme::apply_style(ctx, &self.p);
+        let _ = self.settings.save();
+        self.toast(format!("Color de acento: {}", ACCENTS[idx].name), ToastKind::Info);
+    }
+
+    pub fn set_refresh_secs(&mut self, secs: u64) {
+        self.settings.refresh_secs = secs.clamp(1, 10);
+        let _ = self.settings.save();
+    }
+
+    pub fn relaunch_admin(&mut self, ctx: &Context) {
+        if win::relaunch_as_admin() {
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+        } else {
+            self.toast("No se pudo solicitar la elevación (UAC cancelado).", ToastKind::Warn);
+        }
+    }
+
+    pub fn open_data_folder(&mut self) {
+        win::open_folder(&crate::format::data_dir());
+    }
+
+    // -----------------------------------------------------------------------
+    // Barra lateral
+    // -----------------------------------------------------------------------
+
+    fn sidebar_ui(&mut self, ui: &mut Ui, ctx: &Context) {
+        let p = self.p;
+        // Marca
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 10.0;
+            let (rect, _) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::hover());
+            let painter = ui.painter_at(rect);
+            painter.rect_filled(rect, CornerRadius::same(12), p.accent);
+            paint_icon(&painter, rect.shrink(9.0), Icon::Pulse, p.on_accent, 1.55);
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                ui.label(RichText::new("Pulse").font(font_display(21.0)).color(p.text));
+                ui.label(RichText::new("OPTIMIZER").font(font_semi(9.5)).color(p.muted));
+            });
+        });
+        ui.add_space(24.0);
+        ui.label(RichText::new(tr(Tr::NavDashboard)).font(font_semi(10.5)).color(p.muted)); // Using Dashboard as "Menu" label
+        ui.add_space(8.0);
+        ui.spacing_mut().item_spacing = vec2(0.0, 5.0);
+
+        let mut go: Option<Page> = None;
+        let width = ui.available_width();
+        for (page, label_key, ic) in NAV {
+            let selected = self.page == page;
+            let (rect, resp) = ui.allocate_exact_size(vec2(width, 42.0), Sense::click());
+            let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+            if ui.is_rect_visible(rect) {
+                let hovered = resp.hovered();
+                let painter = ui.painter_at(rect);
+                let cr = CornerRadius::same(11);
+                if selected {
+                    painter.rect_filled(rect, cr, p.accent_soft);
+                    painter.rect_stroke(rect, cr, Stroke::new(1.0, with_alpha(p.accent, 60)), StrokeKind::Inside);
+                    let bar = egui::Rect::from_min_size(
+                        egui::pos2(rect.left() + 1.0, rect.center().y - 9.0),
+                        vec2(3.0, 18.0),
+                    );
+                    painter.rect_filled(bar, CornerRadius::same(2), p.accent);
+                } else if hovered {
+                    painter.rect_filled(rect, cr, p.card);
+                }
+                let irect = egui::Rect::from_center_size(egui::pos2(rect.left() + 27.0, rect.center().y), vec2(18.0, 18.0));
+                paint_icon(&painter, irect, ic, if selected { p.accent } else if hovered { p.text } else { p.text_2 }, 1.0);
+                let text_color = if selected {
+                    p.text
+                } else if hovered {
+                    p.text
+                } else {
+                    p.text_2
+                };
+                painter.text(
+                    egui::pos2(rect.left() + 46.0, rect.center().y),
+                    Align2::LEFT_CENTER,
+                    tr(label_key),
+                    if selected { font_semi(14.0) } else { font_reg(14.0) },
+                    text_color,
+                );
+                // Indicador de estado en Inicio (apps activas)
+                if page == Page::Startup && !self.startup_loaded {
+                    let _ = 0;
+                }
+                if page == Page::Optimize {
+                    let active = self
+                        .tweak_status
+                        .iter()
+                        .filter(|(_, s)| *s != TweakStatus::Inactive)
+                        .count();
+                    if active > 0 {
+                        let b = egui::Rect::from_min_size(
+                            egui::pos2(rect.right() - 30.0, rect.center().y - 9.0),
+                            vec2(20.0, 18.0),
+                        );
+                        painter.rect_filled(b, CornerRadius::same(9), with_alpha(p.accent, 36));
+                        painter.text(b.center(), Align2::CENTER_CENTER, active.to_string(), font_semi(10.5), p.accent);
+                    }
+                }
+            }
+            if resp.clicked() {
+                go = Some(page);
+            }
+        }
+        if let Some(page) = go {
+            self.go_to(page, ctx);
+        }
+
+        // Bloque inferior anclado al fondo
+        let bottom_h = if self.is_admin { 98.0 } else { 168.0 };
+        let avail = ui.available_height();
+        if avail > bottom_h + 8.0 {
+            ui.add_space(avail - bottom_h - 4.0);
+        } else {
+            ui.add_space(12.0);
+        }
+        Frame::new()
+            .fill(p.card)
+            .stroke(Stroke::new(1.0, p.border))
+            .corner_radius(12)
+            .inner_margin(Margin::same(12))
+            .show(ui, |ui| {
+                ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 9.0;
+                    let (irect, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
+                    let painter = ui.painter_at(irect);
+                    let c = if self.is_admin { p.green } else { p.amber };
+                    painter.circle_filled(irect.center(), 15.0, with_alpha(c, 28));
+                    paint_icon(&painter, irect.shrink(8.0), Icon::Shield, c, 1.1);
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 0.0;
+                        ui.label(
+                            RichText::new(if self.is_admin { tr(Tr::StateEnabled) } else { tr(Tr::StateDisabled) })
+                                .font(font_semi(12.5))
+                                .color(p.text),
+                        );
+                        ui.label(
+                            RichText::new(if self.is_admin { tr(Tr::AdminTip) } else { tr(Tr::AdminNeeded) })
+                                .font(font_reg(11.0))
+                                .color(if self.is_admin { p.text_2 } else { p.amber }),
+                        );
+                    });
+                });
+                if !self.is_admin {
+                    let resp = widgets::button(ui, &p, tr(Tr::RelaunchAdmin), Some(Icon::Shield), BtnKind::Secondary, true);
+                    if resp.on_hover_text(tr(Tr::AdminTip)).clicked() {
+                        self.relaunch_admin(ctx);
+                    }
+                }
+            });
+        ui.add_space(8.0);
+        ui.with_layout(Layout::top_down(Align::Center), |ui| {
+            ui.label(RichText::new(format!("{} v1.0.0", tr(Tr::AppName))).font(font_reg(10.5)).color(p.muted));
+        });
+    }
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        if let Some(pg) = self.pending_page.take() {
+            self.go_to(pg, &ctx);
+        }
+
+        // Canales y refresco del monitor
+        self.handle_cleanup_msgs(&ctx);
+        self.handle_net_msgs();
+        self.handle_other_msgs();
+        let interval = Duration::from_secs(self.settings.refresh_secs.max(1));
+        self.monitor.tick(interval);
+        ctx.request_repaint_after(Duration::from_millis(150));
+
+        // Página activa: refrescos puntuales
+        if self.page == Page::Optimize {
+            let due = self
+                .last_tweak_refresh
+                .map(|t| t.elapsed() >= Duration::from_secs(2))
+                .unwrap_or(true);
+            if due {
+                self.refresh_optimize();
+            }
+        }
+
+        let p = self.p;
+        let sidebar = egui::Panel::left("pulse_sidebar")
+            .exact_size(236.0)
+            .resizable(false)
+            .frame(Frame::new().fill(p.sidebar).inner_margin(Margin { left: 16, right: 16, top: 20, bottom: 16 }))
+            .show(ui, |ui| {
+                self.sidebar_ui(ui, &ctx);
+            });
+        ui.painter().vline(
+            sidebar.response.rect.right() - 0.5,
+            sidebar.response.rect.y_range(),
+            Stroke::new(1.0, p.border),
+        );
+
+        egui::CentralPanel::default()
+            .frame(Frame::new().fill(p.bg))
+            .show(ui, |ui| {
+                Frame::new()
+                    .inner_margin(Margin { left: 26, right: 26, top: 20, bottom: 16 })
+                    .show(ui, |ui| {
+                        match self.page {
+                            Page::Dashboard => self.page_dashboard(ui),
+                            Page::Cleanup => {
+                                if !self.cu.scan_started {
+                                    self.start_scan(&ctx);
+                                }
+                                self.page_cleanup(ui);
+                            }
+                            Page::Optimize => self.page_optimize(ui),
+                            Page::Startup => {
+                                if !self.startup_loaded {
+                                    self.ensure_startup();
+                                }
+                                self.page_startup(ui);
+                            }
+                            Page::Processes => self.page_processes(ui),
+                            Page::Network => self.page_network(ui),
+                            Page::Settings => self.page_settings(ui),
+                        }
+                    });
+            });
+
+        self.draw_confirm(&ctx);
+        self.draw_toast(&ctx);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Utilidades compartidas por las páginas
+// ---------------------------------------------------------------------------
+
+impl App {
+    /// Cabecera de página con botones a la derecha.
+    pub(crate) fn header(&self, ui: &mut Ui, title: &str, subtitle: &str, right: impl FnOnce(&mut Ui)) {
+        widgets::page_header(ui, &self.p, title, subtitle, right);
+        ui.add_space(16.0);
+    }
+
+    pub(crate) fn admin_banner(&self, ui: &mut Ui, text: &str) {
+        let p = self.p;
+        Frame::new()
+            .fill(with_alpha(p.amber, 18))
+            .stroke(Stroke::new(1.0, with_alpha(p.amber, 70)))
+            .corner_radius(12)
+            .inner_margin(Margin::symmetric(14, 10))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 10.0;
+                    let (irect, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
+                    paint_icon(ui.painter(), irect, Icon::Shield, p.amber, 1.1);
+                    ui.add(
+                        egui::Label::new(RichText::new(text).font(font_reg(12.5)).color(p.text))
+                            .wrap(),
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.label(RichText::new(if self.is_admin { "ADMIN" } else { "" }).font(font_semi(10.0)).color(p.muted));
+                    });
+                });
+            });
+    }
+}
+
+/// Formatea una fecha de copia de seguridad para la UI de ajustes.
+pub fn backup_date(ts: u64) -> String {
+    format_unix_date(ts)
+}
+
+/// Texto del menú para una página.
+pub fn page_title(page: Page) -> &'static str {
+    NAV.iter().find(|(p, _, _)| *p == page).map(|(_, l, _)| tr(*l)).unwrap_or("")
+}
+
+#[allow(dead_code)]
+fn _unused(p: &Palette, ui: &Ui) {
+    let _ = (p, ui, font_bold(12.0), ScrollArea::vertical(), font_bold);
+}
+
+#[allow(dead_code)]
+pub fn _keep_icon() -> Icon {
+    Icon::Search
+}
