@@ -1,11 +1,12 @@
 //! Página de ajustes: apariencia, monitor, datos y copias de seguridad.
 
 use egui::{
-    vec2, Align, Align2, Color32, CornerRadius, Frame, Layout, Margin, Sense, Stroke, StrokeKind, Ui,
+    vec2, Align, Align2, Color32, CornerRadius, Frame, Layout, Margin, Sense, Stroke, StrokeKind,
+    Ui,
 };
 
 use crate::format::data_dir;
-use crate::i18n::{tr, tr_fmt, Language, Tr, set_language};
+use crate::i18n::{set_language, tr, tr_fmt, Language, Tr};
 use crate::theme::{font_bold, font_reg, font_semi, with_alpha, Palette, ACCENTS};
 use crate::tweaks::{self, TweakStatus};
 use crate::widgets::{self, paint_icon, paint_ring, Icon};
@@ -31,13 +32,23 @@ fn accent_tile(ui: &mut Ui, p: &Palette, name: &str, color: Color32, selected: b
         let c = egui::pos2(rect.left() + 26.0, rect.center().y);
         painter.circle_filled(c, 11.0, color);
         if selected {
-            paint_icon(&painter, egui::Rect::from_center_size(c, vec2(14.0, 14.0)), Icon::Check, Color32::from_rgb(0x06, 0x12, 0x1F), 1.5);
+            paint_icon(
+                &painter,
+                egui::Rect::from_center_size(c, vec2(14.0, 14.0)),
+                Icon::Check,
+                Color32::from_rgb(0x06, 0x12, 0x1F),
+                1.5,
+            );
         }
         painter.text(
             egui::pos2(rect.left() + 48.0, rect.center().y),
             Align2::LEFT_CENTER,
             name,
-            if selected { font_semi(13.5) } else { font_reg(13.5) },
+            if selected {
+                font_semi(13.5)
+            } else {
+                font_reg(13.5)
+            },
             if selected { p.text } else { p.text_2 },
         );
     }
@@ -300,7 +311,10 @@ impl App {
         }
         if let Some(secs) = new_refresh {
             self.set_refresh_secs(secs);
-            self.toast(format!("{} {} {}", tr(Tr::MonitorSection), secs, tr(Tr::Sec)), ToastKind::Info);
+            self.toast(
+                format!("{} {} {}", tr(Tr::MonitorSection), secs, tr(Tr::Sec)),
+                ToastKind::Info,
+            );
         }
         if open_folder {
             self.open_data_folder();

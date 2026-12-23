@@ -36,7 +36,12 @@ impl PowerKind {
     }
 }
 
-const ALL_KINDS: [PowerKind; 4] = [PowerKind::Saver, PowerKind::Balanced, PowerKind::High, PowerKind::Ultimate];
+const ALL_KINDS: [PowerKind; 4] = [
+    PowerKind::Saver,
+    PowerKind::Balanced,
+    PowerKind::High,
+    PowerKind::Ultimate,
+];
 
 #[link(name = "shlwapi")]
 extern "system" {
@@ -57,7 +62,12 @@ fn resolve_indirect(raw: &str) -> String {
     let wide: Vec<u16> = raw.encode_utf16().chain(std::iter::once(0)).collect();
     let mut out = vec![0u16; 260];
     let hr = unsafe {
-        SHLoadIndirectString(wide.as_ptr(), out.as_mut_ptr(), out.len() as u32, std::ptr::null_mut())
+        SHLoadIndirectString(
+            wide.as_ptr(),
+            out.as_mut_ptr(),
+            out.len() as u32,
+            std::ptr::null_mut(),
+        )
     };
     if hr == 0 {
         let end = out.iter().position(|&c| c == 0).unwrap_or(out.len());
@@ -73,7 +83,9 @@ fn resolve_indirect(raw: &str) -> String {
 
 fn registry_active_guid() -> Option<String> {
     let root = RegKey::predef(HKEY_LOCAL_MACHINE);
-    let key = root.open_subkey_with_flags(POWER_SCHEMES_KEY, KEY_READ).ok()?;
+    let key = root
+        .open_subkey_with_flags(POWER_SCHEMES_KEY, KEY_READ)
+        .ok()?;
     let guid: String = key.get_value("ActivePowerScheme").ok()?;
     let g = guid.trim().to_ascii_lowercase();
     if g.is_empty() {
@@ -134,11 +146,22 @@ pub fn active_kind(name: &str) -> Option<PowerKind> {
     }
     // Custom plans or copies of Ultimate Performance: deduce from name.
     let n = name.to_lowercase();
-    if n.contains("ultimate") || n.contains("maximum performance") || n.contains("máximo") || n.contains("maximo") {
+    if n.contains("ultimate")
+        || n.contains("maximum performance")
+        || n.contains("máximo")
+        || n.contains("maximo")
+    {
         Some(PowerKind::Ultimate)
-    } else if n.contains("high performance") || n.contains("alto rendimiento") || n.contains("rendimiento superior") {
+    } else if n.contains("high performance")
+        || n.contains("alto rendimiento")
+        || n.contains("rendimiento superior")
+    {
         Some(PowerKind::High)
-    } else if n.contains("saver") || n.contains("power saver") || n.contains("ahorro") || n.contains("economiz") {
+    } else if n.contains("saver")
+        || n.contains("power saver")
+        || n.contains("ahorro")
+        || n.contains("economiz")
+    {
         Some(PowerKind::Saver)
     } else if n.contains("balanced") || n.contains("equilibrad") {
         Some(PowerKind::Balanced)

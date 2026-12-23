@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use egui::epaint::Shadow;
 use egui::{
-    Color32, Context, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin, Stroke, TextStyle,
-    ThemePreference, Visuals,
+    Color32, Context, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin, Stroke,
+    TextStyle, ThemePreference, Visuals,
 };
 
 pub struct Accent {
@@ -69,8 +69,17 @@ pub fn with_alpha(c: Color32, a: u8) -> Color32 {
 
 pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     let t = t.clamp(0.0, 1.0);
-    let lerp = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round().clamp(0.0, 255.0) as u8;
-    Color32::from_rgba_unmultiplied(lerp(a.r(), b.r()), lerp(a.g(), b.g()), lerp(a.b(), b.b()), lerp(a.a(), b.a()))
+    let lerp = |x: u8, y: u8| {
+        (x as f32 + (y as f32 - x as f32) * t)
+            .round()
+            .clamp(0.0, 255.0) as u8
+    };
+    Color32::from_rgba_unmultiplied(
+        lerp(a.r(), b.r()),
+        lerp(a.g(), b.g()),
+        lerp(a.b(), b.b()),
+        lerp(a.a(), b.a()),
+    )
 }
 
 impl Palette {
@@ -161,7 +170,11 @@ pub fn setup_fonts(ctx: &Context) {
             .insert(0, "consola".to_string());
     }
 
-    let fallback = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    let fallback = fonts
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
     let mut add_family = |name: &str, keys: &[&str]| {
         let mut list: Vec<String> = keys
             .iter()
@@ -282,7 +295,11 @@ pub fn app_icon() -> egui::IconData {
             let edge_alpha = (radius - dist).clamp(0.0, 1.0);
             // Fondo degradado diagonal
             let t = ((fx + fy) / (W as f32 + H as f32)).clamp(0.0, 1.0);
-            let mut col = mix(Color32::from_rgb(0x14, 0x1D, 0x36), Color32::from_rgb(0x0A, 0x10, 0x20), t);
+            let mut col = mix(
+                Color32::from_rgb(0x14, 0x1D, 0x36),
+                Color32::from_rgb(0x0A, 0x10, 0x20),
+                t,
+            );
             // Halo del acento
             let d = ((fx - 44.0).powi(2) + (fy - 22.0).powi(2)).sqrt();
             let glow = (1.0 - (d / 44.0)).clamp(0.0, 1.0);

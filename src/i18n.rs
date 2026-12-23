@@ -1,8 +1,8 @@
 //! Localization system for Pulse Optimizer.
 //! English is the primary language; Spanish is available as a secondary option.
 
-use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Language {
@@ -387,8 +387,14 @@ impl Translator {
         // Dashboard
         en.insert(Tr::DashboardTitle, "System Overview");
         es.insert(Tr::DashboardTitle, "Resumen del sistema");
-        en.insert(Tr::DashboardSubtitle, "Real-time system stats and quick maintenance actions.");
-        es.insert(Tr::DashboardSubtitle, "Estado del sistema en tiempo real y acciones rápidas de mantenimiento.");
+        en.insert(
+            Tr::DashboardSubtitle,
+            "Real-time system stats and quick maintenance actions.",
+        );
+        es.insert(
+            Tr::DashboardSubtitle,
+            "Estado del sistema en tiempo real y acciones rápidas de mantenimiento.",
+        );
         en.insert(Tr::UptimeLabel, "Active for");
         es.insert(Tr::UptimeLabel, "Activo desde hace");
         en.insert(Tr::CpuTitle, "PROCESSOR");
@@ -452,27 +458,54 @@ impl Translator {
         en.insert(Tr::ActionFreeRam, "Free RAM");
         es.insert(Tr::ActionFreeRam, "Liberar memoria RAM");
         en.insert(Tr::ActionFreeRamDesc, "Trim working sets of idle processes");
-        es.insert(Tr::ActionFreeRamDesc, "Recorta la memoria en uso de procesos inactivos");
+        es.insert(
+            Tr::ActionFreeRamDesc,
+            "Recorta la memoria en uso de procesos inactivos",
+        );
         en.insert(Tr::ActionEmptyBin, "Empty Recycle Bin");
         es.insert(Tr::ActionEmptyBin, "Vaciar papelera de reciclaje");
         en.insert(Tr::ActionEmptyBinDesc, "Permanently delete removed files");
-        es.insert(Tr::ActionEmptyBinDesc, "Elimina definitivamente los archivos borrados");
+        es.insert(
+            Tr::ActionEmptyBinDesc,
+            "Elimina definitivamente los archivos borrados",
+        );
         en.insert(Tr::ActionFlushDns, "Flush DNS Cache");
         es.insert(Tr::ActionFlushDns, "Vaciar caché DNS");
-        en.insert(Tr::ActionFlushDnsDesc, "Force Windows to resolve domains from scratch");
-        es.insert(Tr::ActionFlushDnsDesc, "Fuerza a Windows a resolver los dominios desde cero");
+        en.insert(
+            Tr::ActionFlushDnsDesc,
+            "Force Windows to resolve domains from scratch",
+        );
+        es.insert(
+            Tr::ActionFlushDnsDesc,
+            "Fuerza a Windows a resolver los dominios desde cero",
+        );
         en.insert(Tr::ActionScanJunk, "Scan Junk Files");
         es.insert(Tr::ActionScanJunk, "Analizar archivos basura");
-        en.insert(Tr::ActionScanJunkDesc, "Find temporary files and caches to clean");
-        es.insert(Tr::ActionScanJunkDesc, "Busca temporales y cachés que se pueden borrar");
-        en.insert(Tr::AdminTip, "Tip: run Pulse as administrator to access all system functions.");
+        en.insert(
+            Tr::ActionScanJunkDesc,
+            "Find temporary files and caches to clean",
+        );
+        es.insert(
+            Tr::ActionScanJunkDesc,
+            "Busca temporales y cachés que se pueden borrar",
+        );
+        en.insert(
+            Tr::AdminTip,
+            "Tip: run Pulse as administrator to access all system functions.",
+        );
         es.insert(Tr::AdminTip, "Consejo: ejecuta Pulse como administrador para acceder a todas las funciones del sistema.");
 
         // Cleanup
         en.insert(Tr::CleanupTitle, "File Cleanup");
         es.insert(Tr::CleanupTitle, "Limpieza de archivos");
-        en.insert(Tr::CleanupSubtitle, "Analyze and safely delete unnecessary temporary files.");
-        es.insert(Tr::CleanupSubtitle, "Analiza y elimina archivos temporales innecesarios de forma segura.");
+        en.insert(
+            Tr::CleanupSubtitle,
+            "Analyze and safely delete unnecessary temporary files.",
+        );
+        es.insert(
+            Tr::CleanupSubtitle,
+            "Analiza y elimina archivos temporales innecesarios de forma segura.",
+        );
         en.insert(Tr::Scanning, "Scanning…");
         es.insert(Tr::Scanning, "Analizando…");
         en.insert(Tr::Cleaning, "Cleaning…");
@@ -531,56 +564,125 @@ impl Translator {
         // Cleanup categories
         en.insert(Tr::CatUserTemp, "User Temporary Files");
         es.insert(Tr::CatUserTemp, "Archivos temporales del usuario");
-        en.insert(Tr::CatUserTempDesc, "Temporary files from %TEMP% and user cache folders");
-        es.insert(Tr::CatUserTempDesc, "Archivos temporales de %TEMP% y carpetas de caché de usuario");
+        en.insert(
+            Tr::CatUserTempDesc,
+            "Temporary files from %TEMP% and user cache folders",
+        );
+        es.insert(
+            Tr::CatUserTempDesc,
+            "Archivos temporales de %TEMP% y carpetas de caché de usuario",
+        );
         en.insert(Tr::CatWindowsTemp, "Windows Temporary Files");
         es.insert(Tr::CatWindowsTemp, "Archivos temporales del sistema");
-        en.insert(Tr::CatWindowsTempDesc, "System temp folders (C:\\Windows\\Temp, etc.)");
-        es.insert(Tr::CatWindowsTempDesc, "Carpetas temporales del sistema (C:\\Windows\\Temp, etc.)");
+        en.insert(
+            Tr::CatWindowsTempDesc,
+            "System temp folders (C:\\Windows\\Temp, etc.)",
+        );
+        es.insert(
+            Tr::CatWindowsTempDesc,
+            "Carpetas temporales del sistema (C:\\Windows\\Temp, etc.)",
+        );
         en.insert(Tr::CatWindowsUpdate, "Windows Update Cache");
         es.insert(Tr::CatWindowsUpdate, "Caché de Windows Update");
-        en.insert(Tr::CatWindowsUpdateDesc, "Downloaded update files that are no longer needed");
-        es.insert(Tr::CatWindowsUpdateDesc, "Archivos de actualizaciones descargadas que ya no se necesitan");
+        en.insert(
+            Tr::CatWindowsUpdateDesc,
+            "Downloaded update files that are no longer needed",
+        );
+        es.insert(
+            Tr::CatWindowsUpdateDesc,
+            "Archivos de actualizaciones descargadas que ya no se necesitan",
+        );
         en.insert(Tr::CatPrefetch, "Prefetch Files");
         es.insert(Tr::CatPrefetch, "Archivos Prefetch");
-        en.insert(Tr::CatPrefetchDesc, "Windows Prefetch traces (*.pf) — safe to remove");
-        es.insert(Tr::CatPrefetchDesc, "Rastros Prefetch de Windows (*.pf) — seguros de eliminar");
+        en.insert(
+            Tr::CatPrefetchDesc,
+            "Windows Prefetch traces (*.pf) — safe to remove",
+        );
+        es.insert(
+            Tr::CatPrefetchDesc,
+            "Rastros Prefetch de Windows (*.pf) — seguros de eliminar",
+        );
         en.insert(Tr::CatRecycleBin, "Recycle Bin");
         es.insert(Tr::CatRecycleBin, "Papelera de reciclaje");
-        en.insert(Tr::CatRecycleBinDesc, "Permanently delete files in the Recycle Bin");
-        es.insert(Tr::CatRecycleBinDesc, "Elimina definitivamente los archivos de la papelera");
+        en.insert(
+            Tr::CatRecycleBinDesc,
+            "Permanently delete files in the Recycle Bin",
+        );
+        es.insert(
+            Tr::CatRecycleBinDesc,
+            "Elimina definitivamente los archivos de la papelera",
+        );
         en.insert(Tr::CatErrorReports, "Error Reports & Dumps");
         es.insert(Tr::CatErrorReports, "Informes de errores y volcados");
-        en.insert(Tr::CatErrorReportsDesc, "WER reports, crash dumps, and minidumps");
-        es.insert(Tr::CatErrorReportsDesc, "Informes WER, volcados de memoria y minidumps");
+        en.insert(
+            Tr::CatErrorReportsDesc,
+            "WER reports, crash dumps, and minidumps",
+        );
+        es.insert(
+            Tr::CatErrorReportsDesc,
+            "Informes WER, volcados de memoria y minidumps",
+        );
         en.insert(Tr::CatBrowserCache, "Browser Cache");
         es.insert(Tr::CatBrowserCache, "Caché de navegadores");
-        en.insert(Tr::CatBrowserCacheDesc, "Cache, Code Cache, GPUCache from Edge, Chrome, Brave, Firefox, Opera, Vivaldi, Yandex");
-        es.insert(Tr::CatBrowserCacheDesc, "Caché, Code Cache, GPUCache de Edge, Chrome, Brave, Firefox, Opera, Vivaldi, Yandex");
+        en.insert(
+            Tr::CatBrowserCacheDesc,
+            "Cache, Code Cache, GPUCache from Edge, Chrome, Brave, Firefox, Opera, Vivaldi, Yandex",
+        );
+        es.insert(
+            Tr::CatBrowserCacheDesc,
+            "Caché, Code Cache, GPUCache de Edge, Chrome, Brave, Firefox, Opera, Vivaldi, Yandex",
+        );
         en.insert(Tr::CatShaderCache, "Graphics Shader Cache");
         es.insert(Tr::CatShaderCache, "Caché de shaders gráficos");
-        en.insert(Tr::CatShaderCacheDesc, "DirectX, NVIDIA, AMD, Intel shader caches");
-        es.insert(Tr::CatShaderCacheDesc, "Cachés de shaders DirectX, NVIDIA, AMD, Intel");
+        en.insert(
+            Tr::CatShaderCacheDesc,
+            "DirectX, NVIDIA, AMD, Intel shader caches",
+        );
+        es.insert(
+            Tr::CatShaderCacheDesc,
+            "Cachés de shaders DirectX, NVIDIA, AMD, Intel",
+        );
 
         // Optimize
         en.insert(Tr::OptimizeTitle, "System Optimization");
         es.insert(Tr::OptimizeTitle, "Optimización del sistema");
-        en.insert(Tr::OptimizeSubtitle, "Real Windows Registry tweaks with automatic backup. Everything is reversible.");
-        es.insert(Tr::OptimizeSubtitle, "Ajustes reales de Windows con copia de seguridad automática. Todo se puede revertir.");
+        en.insert(
+            Tr::OptimizeSubtitle,
+            "Real Windows Registry tweaks with automatic backup. Everything is reversible.",
+        );
+        es.insert(
+            Tr::OptimizeSubtitle,
+            "Ajustes reales de Windows con copia de seguridad automática. Todo se puede revertir.",
+        );
         en.insert(Tr::RestoreAll, "Restore All");
         es.insert(Tr::RestoreAll, "Restaurar todo");
         en.insert(Tr::RestoreAllConfirm, "This will restore original values for all active optimizations using backups. Tweaks without a backup will revert to Windows defaults.");
         es.insert(Tr::RestoreAllConfirm, "Se restaurarán los valores originales de todas las optimizaciones activas usando las copias de seguridad. Las que no tengan copia volverán a su valor predeterminado de Windows.");
-        en.insert(Tr::RestoreAllConfirmAdmin, "System-wide optimizations will be skipped (require admin).");
-        es.insert(Tr::RestoreAllConfirmAdmin, "Las optimizaciones del sistema se omitirán (requieren administrador).");
+        en.insert(
+            Tr::RestoreAllConfirmAdmin,
+            "System-wide optimizations will be skipped (require admin).",
+        );
+        es.insert(
+            Tr::RestoreAllConfirmAdmin,
+            "Las optimizaciones del sistema se omitirán (requieren administrador).",
+        );
         en.insert(Tr::QuickProfiles, "Quick Profiles");
         es.insert(Tr::QuickProfiles, "Perfiles rápidos");
         en.insert(Tr::ProfilesDesc, "apply several related tweaks at once");
-        es.insert(Tr::ProfilesDesc, "aplican varios ajustes relacionados de una vez");
+        es.insert(
+            Tr::ProfilesDesc,
+            "aplican varios ajustes relacionados de una vez",
+        );
         en.insert(Tr::ProfileGaming, "Gaming");
         es.insert(Tr::ProfileGaming, "Gaming");
-        en.insert(Tr::ProfileGamingDesc, "Disable Game DVR, enable Game Mode, disable mouse acceleration");
-        es.insert(Tr::ProfileGamingDesc, "Desactiva Game DVR, activa Modo Juego, desactiva aceleración del ratón");
+        en.insert(
+            Tr::ProfileGamingDesc,
+            "Disable Game DVR, enable Game Mode, disable mouse acceleration",
+        );
+        es.insert(
+            Tr::ProfileGamingDesc,
+            "Desactiva Game DVR, activa Modo Juego, desactiva aceleración del ratón",
+        );
         en.insert(Tr::ProfilePrivacy, "Privacy");
         es.insert(Tr::ProfilePrivacy, "Privacidad");
         en.insert(Tr::ProfilePrivacyDesc, "Minimize telemetry, disable advertising ID, remove Start suggestions, disable Bing search in Start");
@@ -637,90 +739,246 @@ impl Translator {
         es.insert(Tr::RiskMedium, "Riesgo medio");
         en.insert(Tr::AdminNeeded, "Requires Admin");
         es.insert(Tr::AdminNeeded, "Requiere admin");
-        en.insert(Tr::BackupCount, "Original values saved in backups.json. Disabling a tweak restores its original value.");
+        en.insert(
+            Tr::BackupCount,
+            "Original values saved in backups.json. Disabling a tweak restores its original value.",
+        );
         es.insert(Tr::BackupCount, "Cada valor original se guarda en backups.json antes de modificarse. Al desactivar un ajuste se restaura su valor original.");
 
         // Tweaks
         en.insert(Tr::TweakGameDvr, "Disable Game DVR (background recording)");
-        es.insert(Tr::TweakGameDvr, "Desactivar Game DVR (grabación en segundo plano)");
-        en.insert(Tr::TweakGameDvrDesc, "Stops Windows from recording gameplay in the background, saving CPU/GPU resources.");
-        es.insert(Tr::TweakGameDvrDesc, "Evita que Windows grabe partidas en segundo plano, ahorrando recursos de CPU/GPU.");
-        en.insert(Tr::TweakGameDvrNote, "Requires Windows 10 1709+. Game Bar can still be opened manually (Win+G).");
-        es.insert(Tr::TweakGameDvrNote, "Requiere Windows 10 1709+. La Game Bar se puede abrir manualmente (Win+G).");
+        es.insert(
+            Tr::TweakGameDvr,
+            "Desactivar Game DVR (grabación en segundo plano)",
+        );
+        en.insert(
+            Tr::TweakGameDvrDesc,
+            "Stops Windows from recording gameplay in the background, saving CPU/GPU resources.",
+        );
+        es.insert(
+            Tr::TweakGameDvrDesc,
+            "Evita que Windows grabe partidas en segundo plano, ahorrando recursos de CPU/GPU.",
+        );
+        en.insert(
+            Tr::TweakGameDvrNote,
+            "Requires Windows 10 1709+. Game Bar can still be opened manually (Win+G).",
+        );
+        es.insert(
+            Tr::TweakGameDvrNote,
+            "Requiere Windows 10 1709+. La Game Bar se puede abrir manualmente (Win+G).",
+        );
         en.insert(Tr::TweakGameMode, "Enable Windows Game Mode");
         es.insert(Tr::TweakGameMode, "Activar Modo Juego de Windows");
-        en.insert(Tr::TweakGameModeDesc, "Prioritizes CPU/GPU resources for the foreground game.");
-        es.insert(Tr::TweakGameModeDesc, "Prioriza recursos de CPU/GPU para el juego en primer plano.");
-        en.insert(Tr::TweakGameModeNote, "May slightly reduce background task performance while gaming.");
-        es.insert(Tr::TweakGameModeNote, "Puede reducir ligeramente el rendimiento de tareas en segundo plano mientras juegas.");
+        en.insert(
+            Tr::TweakGameModeDesc,
+            "Prioritizes CPU/GPU resources for the foreground game.",
+        );
+        es.insert(
+            Tr::TweakGameModeDesc,
+            "Prioriza recursos de CPU/GPU para el juego en primer plano.",
+        );
+        en.insert(
+            Tr::TweakGameModeNote,
+            "May slightly reduce background task performance while gaming.",
+        );
+        es.insert(
+            Tr::TweakGameModeNote,
+            "Puede reducir ligeramente el rendimiento de tareas en segundo plano mientras juegas.",
+        );
         en.insert(Tr::TweakMouseAccel, "Disable Mouse Acceleration");
         es.insert(Tr::TweakMouseAccel, "Desactivar aceleración del ratón");
-        en.insert(Tr::TweakMouseAccelDesc, "Makes mouse movement linear (1:1) for consistent aim in games.");
-        es.insert(Tr::TweakMouseAccelDesc, "Hace el movimiento del ratón lineal (1:1) para puntería consistente en juegos.");
-        en.insert(Tr::TweakMouseAccelNote, "Equivalent to 'Enhance pointer precision' OFF in Control Panel.");
-        es.insert(Tr::TweakMouseAccelNote, "Equivale a 'Mejorar precisión del puntero' DESACTIVADO en Panel de control.");
-        en.insert(Tr::TweakGpuScheduling, "Hardware-Accelerated GPU Scheduling (HAGS)");
-        es.insert(Tr::TweakGpuScheduling, "Programación de GPU por hardware (HAGS)");
-        en.insert(Tr::TweakGpuSchedulingDesc, "Offloads high-priority GPU scheduling to a dedicated GPU scheduler, reducing latency.");
+        en.insert(
+            Tr::TweakMouseAccelDesc,
+            "Makes mouse movement linear (1:1) for consistent aim in games.",
+        );
+        es.insert(
+            Tr::TweakMouseAccelDesc,
+            "Hace el movimiento del ratón lineal (1:1) para puntería consistente en juegos.",
+        );
+        en.insert(
+            Tr::TweakMouseAccelNote,
+            "Equivalent to 'Enhance pointer precision' OFF in Control Panel.",
+        );
+        es.insert(
+            Tr::TweakMouseAccelNote,
+            "Equivale a 'Mejorar precisión del puntero' DESACTIVADO en Panel de control.",
+        );
+        en.insert(
+            Tr::TweakGpuScheduling,
+            "Hardware-Accelerated GPU Scheduling (HAGS)",
+        );
+        es.insert(
+            Tr::TweakGpuScheduling,
+            "Programación de GPU por hardware (HAGS)",
+        );
+        en.insert(
+            Tr::TweakGpuSchedulingDesc,
+            "Offloads high-priority GPU scheduling to a dedicated GPU scheduler, reducing latency.",
+        );
         es.insert(Tr::TweakGpuSchedulingDesc, "Descarga la planificación de GPU de alta prioridad a un planificador dedicado, reduciendo latencia.");
         en.insert(Tr::TweakGpuSchedulingNote, "Requires supported GPU/driver (NVIDIA 1000+, AMD 5000+, Intel Xe). May cause issues on older hardware.");
         es.insert(Tr::TweakGpuSchedulingNote, "Requiere GPU/driver compatible (NVIDIA 1000+, AMD 5000+, Intel Xe). Puede causar problemas en hardware antiguo.");
         en.insert(Tr::TweakPrioritySep, "Foreground CPU Priority Boost");
-        es.insert(Tr::TweakPrioritySep, "Prioridad de CPU para el primer plano");
-        en.insert(Tr::TweakPrioritySepDesc, "Gives the active window a higher CPU scheduling priority.");
-        es.insert(Tr::TweakPrioritySepDesc, "Da a la ventana activa una prioridad de planificación de CPU más alta.");
-        en.insert(Tr::TweakPrioritySepNote, "Standard Windows behavior. 'Maximum' may starve background services.");
+        es.insert(
+            Tr::TweakPrioritySep,
+            "Prioridad de CPU para el primer plano",
+        );
+        en.insert(
+            Tr::TweakPrioritySepDesc,
+            "Gives the active window a higher CPU scheduling priority.",
+        );
+        es.insert(
+            Tr::TweakPrioritySepDesc,
+            "Da a la ventana activa una prioridad de planificación de CPU más alta.",
+        );
+        en.insert(
+            Tr::TweakPrioritySepNote,
+            "Standard Windows behavior. 'Maximum' may starve background services.",
+        );
         es.insert(Tr::TweakPrioritySepNote, "Comportamiento estándar de Windows. 'Máximo' puede dejar sin CPU a servicios en segundo plano.");
         en.insert(Tr::TweakTelemetry, "Minimize Telemetry");
         es.insert(Tr::TweakTelemetry, "Telemetría al mínimo");
-        en.insert(Tr::TweakTelemetryDesc, "Sets telemetry to 'Security' level (minimum allowed) and disables related services.");
+        en.insert(
+            Tr::TweakTelemetryDesc,
+            "Sets telemetry to 'Security' level (minimum allowed) and disables related services.",
+        );
         es.insert(Tr::TweakTelemetryDesc, "Establece la telemetría en nivel 'Seguridad' (mínimo permitido) y desactiva servicios relacionados.");
-        en.insert(Tr::TweakTelemetryNote, "Does not fully block telemetry; Windows still sends basic diagnostic data.");
+        en.insert(
+            Tr::TweakTelemetryNote,
+            "Does not fully block telemetry; Windows still sends basic diagnostic data.",
+        );
         es.insert(Tr::TweakTelemetryNote, "No bloquea completamente la telemetría; Windows sigue enviando datos de diagnóstico básicos.");
-        en.insert(Tr::TweakAdId, "Disable Advertising ID & Personalized Experiences");
-        es.insert(Tr::TweakAdId, "Desactivar ID de publicidad y experiencias personalizadas");
-        en.insert(Tr::TweakAdIdDesc, "Turns off the per-user advertising ID and tailored suggestions.");
-        es.insert(Tr::TweakAdIdDesc, "Desactiva el ID de publicidad por usuario y las sugerencias personalizadas.");
-        en.insert(Tr::TweakAdIdNote, "Apps can still track via other means; this only disables the system Advertising ID.");
+        en.insert(
+            Tr::TweakAdId,
+            "Disable Advertising ID & Personalized Experiences",
+        );
+        es.insert(
+            Tr::TweakAdId,
+            "Desactivar ID de publicidad y experiencias personalizadas",
+        );
+        en.insert(
+            Tr::TweakAdIdDesc,
+            "Turns off the per-user advertising ID and tailored suggestions.",
+        );
+        es.insert(
+            Tr::TweakAdIdDesc,
+            "Desactiva el ID de publicidad por usuario y las sugerencias personalizadas.",
+        );
+        en.insert(
+            Tr::TweakAdIdNote,
+            "Apps can still track via other means; this only disables the system Advertising ID.",
+        );
         es.insert(Tr::TweakAdIdNote, "Las apps pueden rastrear por otros medios; esto solo desactiva el Advertising ID del sistema.");
-        en.insert(Tr::TweakStartSuggestions, "Remove Start Menu Suggestions & Promoted Apps");
-        es.insert(Tr::TweakStartSuggestions, "Quitar sugerencias y apps promocionadas del Inicio");
-        en.insert(Tr::TweakStartSuggestionsDesc, "Disables recommended apps, tips, and promoted content in the Start menu.");
-        es.insert(Tr::TweakStartSuggestionsDesc, "Desactiva apps recomendadas, consejos y contenido promocionado en el menú Inicio.");
+        en.insert(
+            Tr::TweakStartSuggestions,
+            "Remove Start Menu Suggestions & Promoted Apps",
+        );
+        es.insert(
+            Tr::TweakStartSuggestions,
+            "Quitar sugerencias y apps promocionadas del Inicio",
+        );
+        en.insert(
+            Tr::TweakStartSuggestionsDesc,
+            "Disables recommended apps, tips, and promoted content in the Start menu.",
+        );
+        es.insert(
+            Tr::TweakStartSuggestionsDesc,
+            "Desactiva apps recomendadas, consejos y contenido promocionado en el menú Inicio.",
+        );
         en.insert(Tr::TweakStartSuggestionsNote, "Includes disabling 'Show suggestions occasionally in Start' and 'Show most used apps'.");
         es.insert(Tr::TweakStartSuggestionsNote, "Incluye desactivar 'Mostrar sugerencias de vez en cuando en Inicio' y 'Mostrar apps más usadas'.");
         en.insert(Tr::TweakBingSearch, "Disable Bing Web Search in Start");
-        es.insert(Tr::TweakBingSearch, "Desactivar búsqueda web (Bing) en Inicio");
-        en.insert(Tr::TweakBingSearchDesc, "Prevents Start menu from sending queries to Bing and showing web results.");
-        es.insert(Tr::TweakBingSearchDesc, "Evita que el menú Inicio envíe consultas a Bing y muestre resultados web.");
-        en.insert(Tr::TweakBingSearchNote, "Local file/app search still works normally.");
-        es.insert(Tr::TweakBingSearchNote, "La búsqueda local de archivos/apps sigue funcionando normalmente.");
+        es.insert(
+            Tr::TweakBingSearch,
+            "Desactivar búsqueda web (Bing) en Inicio",
+        );
+        en.insert(
+            Tr::TweakBingSearchDesc,
+            "Prevents Start menu from sending queries to Bing and showing web results.",
+        );
+        es.insert(
+            Tr::TweakBingSearchDesc,
+            "Evita que el menú Inicio envíe consultas a Bing y muestre resultados web.",
+        );
+        en.insert(
+            Tr::TweakBingSearchNote,
+            "Local file/app search still works normally.",
+        );
+        es.insert(
+            Tr::TweakBingSearchNote,
+            "La búsqueda local de archivos/apps sigue funcionando normalmente.",
+        );
         en.insert(Tr::TweakRestartApps, "Don't Reopen Apps on Restart");
-        es.insert(Tr::TweakRestartApps, "No reabrir apps al reiniciar el equipo");
+        es.insert(
+            Tr::TweakRestartApps,
+            "No reabrir apps al reiniciar el equipo",
+        );
         en.insert(Tr::TweakRestartAppsDesc, "Stops Windows from automatically restarting apps from the previous session after a reboot.");
         es.insert(Tr::TweakRestartAppsDesc, "Evita que Windows reinicie automáticamente las apps de la sesión anterior tras un reinicio.");
-        en.insert(Tr::TweakRestartAppsNote, "Equivalent to 'Use my sign-in info to automatically finish setting up my device' OFF.");
+        en.insert(
+            Tr::TweakRestartAppsNote,
+            "Equivalent to 'Use my sign-in info to automatically finish setting up my device' OFF.",
+        );
         es.insert(Tr::TweakRestartAppsNote, "Equivale a 'Usar mi información de inicio de sesión para terminar de configurar' DESACTIVADO.");
         en.insert(Tr::TweakUiAnimations, "Reduce Window & Menu Animations");
-        es.insert(Tr::TweakUiAnimations, "Reducir animaciones de ventanas y menús");
-        en.insert(Tr::TweakUiAnimationsDesc, "Disables most UI animations (minimize/maximize, fade, slide) for a snappier feel.");
+        es.insert(
+            Tr::TweakUiAnimations,
+            "Reducir animaciones de ventanas y menús",
+        );
+        en.insert(
+            Tr::TweakUiAnimationsDesc,
+            "Disables most UI animations (minimize/maximize, fade, slide) for a snappier feel.",
+        );
         es.insert(Tr::TweakUiAnimationsDesc, "Desactiva la mayoría de animaciones de UI (minimizar/maximizar, fundido, deslizar) para mayor fluidez.");
-        en.insert(Tr::TweakUiAnimationsNote, "Some animations (e.g., taskbar thumbnails) are controlled separately by DWM.");
+        en.insert(
+            Tr::TweakUiAnimationsNote,
+            "Some animations (e.g., taskbar thumbnails) are controlled separately by DWM.",
+        );
         es.insert(Tr::TweakUiAnimationsNote, "Algunas animaciones (p. ej., miniaturas de la barra de tareas) las controla DWM por separado.");
         en.insert(Tr::TweakTransparency, "Disable Window Transparency");
-        es.insert(Tr::TweakTransparency, "Desactivar transparencias de Windows");
-        en.insert(Tr::TweakTransparencyDesc, "Turns off acrylic/blur effects on Start, taskbar, and notification center.");
+        es.insert(
+            Tr::TweakTransparency,
+            "Desactivar transparencias de Windows",
+        );
+        en.insert(
+            Tr::TweakTransparencyDesc,
+            "Turns off acrylic/blur effects on Start, taskbar, and notification center.",
+        );
         es.insert(Tr::TweakTransparencyDesc, "Desactiva efectos acrílicos/desenfoque en Inicio, barra de tareas y centro de notificaciones.");
-        en.insert(Tr::TweakTransparencyNote, "May improve performance on integrated graphics or older GPUs.");
-        es.insert(Tr::TweakTransparencyNote, "Puede mejorar rendimiento en gráficas integradas o GPUs antiguas.");
+        en.insert(
+            Tr::TweakTransparencyNote,
+            "May improve performance on integrated graphics or older GPUs.",
+        );
+        es.insert(
+            Tr::TweakTransparencyNote,
+            "Puede mejorar rendimiento en gráficas integradas o GPUs antiguas.",
+        );
         en.insert(Tr::TweakStartupDelay, "Remove Startup App Delay");
-        es.insert(Tr::TweakStartupDelay, "Eliminar el retraso de las apps de inicio");
-        en.insert(Tr::TweakStartupDelayDesc, "Sets the startup delay for Store apps to 0, so they launch immediately after login.");
+        es.insert(
+            Tr::TweakStartupDelay,
+            "Eliminar el retraso de las apps de inicio",
+        );
+        en.insert(
+            Tr::TweakStartupDelayDesc,
+            "Sets the startup delay for Store apps to 0, so they launch immediately after login.",
+        );
         es.insert(Tr::TweakStartupDelayDesc, "Establece el retraso de inicio de apps de la Tienda a 0, para que se abran al instante tras el login.");
-        en.insert(Tr::TweakStartupDelayNote, "Only affects UWP/Store apps; classic Win32 startup entries are unaffected.");
-        es.insert(Tr::TweakStartupDelayNote, "Solo afecta a apps UWP/Store; las entradas de inicio Win32 clásicas no cambian.");
-        en.insert(Tr::TweakTcpNodelay, "Reduce TCP Latency (Disable Nagle's Algorithm)");
-        es.insert(Tr::TweakTcpNodelay, "Reducir latencia TCP (desactivar algoritmo de Nagle)");
+        en.insert(
+            Tr::TweakStartupDelayNote,
+            "Only affects UWP/Store apps; classic Win32 startup entries are unaffected.",
+        );
+        es.insert(
+            Tr::TweakStartupDelayNote,
+            "Solo afecta a apps UWP/Store; las entradas de inicio Win32 clásicas no cambian.",
+        );
+        en.insert(
+            Tr::TweakTcpNodelay,
+            "Reduce TCP Latency (Disable Nagle's Algorithm)",
+        );
+        es.insert(
+            Tr::TweakTcpNodelay,
+            "Reducir latencia TCP (desactivar algoritmo de Nagle)",
+        );
         en.insert(Tr::TweakTcpNodelayDesc, "Enables TCP_NODELAY on all interfaces, sending small packets immediately instead of buffering.");
         es.insert(Tr::TweakTcpNodelayDesc, "Activa TCP_NODELAY en todas las interfaces, enviando paquetes pequeños al instante en lugar de bufferizarlos.");
         en.insert(Tr::TweakTcpNodelayNote, "Can increase network overhead on high-latency links; usually beneficial for gaming/SSH.");
@@ -729,8 +987,14 @@ impl Translator {
         // Startup
         en.insert(Tr::StartupTitle, "Startup Programs");
         es.insert(Tr::StartupTitle, "Programas de inicio");
-        en.insert(Tr::StartupSubtitle, "Choose which applications start automatically when you turn on the computer.");
-        es.insert(Tr::StartupSubtitle, "Elige qué aplicaciones se abren automáticamente al encender el equipo.");
+        en.insert(
+            Tr::StartupSubtitle,
+            "Choose which applications start automatically when you turn on the computer.",
+        );
+        es.insert(
+            Tr::StartupSubtitle,
+            "Elige qué aplicaciones se abren automáticamente al encender el equipo.",
+        );
         en.insert(Tr::Reload, "Reload");
         es.insert(Tr::Reload, "Actualizar");
         en.insert(Tr::EnabledCount, "enabled");
@@ -745,28 +1009,49 @@ impl Translator {
         es.insert(Tr::AdminBannerStartup, "Los programas del sistema (HKLM) aparecen bloqueados. Reinicia Pulse como administrador para activarlos o desactivarlos.");
         en.insert(Tr::NoStartupItems, "No startup programs");
         es.insert(Tr::NoStartupItems, "Sin programas de inicio");
-        en.insert(Tr::NoStartupItemsMsg, "No applications were found that start with Windows.");
-        es.insert(Tr::NoStartupItemsMsg, "No se encontraron aplicaciones que se inicien con Windows.");
+        en.insert(
+            Tr::NoStartupItemsMsg,
+            "No applications were found that start with Windows.",
+        );
+        es.insert(
+            Tr::NoStartupItemsMsg,
+            "No se encontraron aplicaciones que se inicien con Windows.",
+        );
         en.insert(Tr::NoSearchResults, "No results");
         es.insert(Tr::NoSearchResults, "Sin resultados");
         en.insert(Tr::NoSearchResultsMsg, "No programs match your search.");
-        es.insert(Tr::NoSearchResultsMsg, "Ningún programa coincide con tu búsqueda.");
+        es.insert(
+            Tr::NoSearchResultsMsg,
+            "Ningún programa coincide con tu búsqueda.",
+        );
         en.insert(Tr::StateEnabled, "Enabled");
         es.insert(Tr::StateEnabled, "Activado");
         en.insert(Tr::StateDisabled, "Disabled");
         es.insert(Tr::StateDisabled, "Desactivado");
         en.insert(Tr::StateRequiresAdmin, "Requires Admin");
         es.insert(Tr::StateRequiresAdmin, "Requiere admin");
-        en.insert(Tr::ToggleTooltipAdmin, "This is a system program. Requires administrator privileges.");
-        es.insert(Tr::ToggleTooltipAdmin, "Este programa es del sistema. Requiere permisos de administrador.");
+        en.insert(
+            Tr::ToggleTooltipAdmin,
+            "This is a system program. Requires administrator privileges.",
+        );
+        es.insert(
+            Tr::ToggleTooltipAdmin,
+            "Este programa es del sistema. Requiere permisos de administrador.",
+        );
         en.insert(Tr::StartupNote, "Uses the same mechanism as Windows Task Manager (StartupApproved). Changes apply on next sign-in and can be reverted anytime.");
         es.insert(Tr::StartupNote, "Se usa el mismo mecanismo que el Administrador de tareas de Windows (StartupApproved). Los cambios se aplican en el próximo inicio de sesión y puedes revertirlos cuando quieras.");
 
         // Processes
         en.insert(Tr::ProcessesTitle, "Processes");
         es.insert(Tr::ProcessesTitle, "Procesos");
-        en.insert(Tr::ProcessesSubtitle, "Monitor and terminate applications consuming CPU or memory.");
-        es.insert(Tr::ProcessesSubtitle, "Supervisa y finaliza aplicaciones que consumen CPU o memoria.");
+        en.insert(
+            Tr::ProcessesSubtitle,
+            "Monitor and terminate applications consuming CPU or memory.",
+        );
+        es.insert(
+            Tr::ProcessesSubtitle,
+            "Supervisa y finaliza aplicaciones que consumen CPU o memoria.",
+        );
         en.insert(Tr::ProcessCount, "processes");
         es.insert(Tr::ProcessCount, "procesos");
         en.insert(Tr::SearchProcesses, "Search by name or PID…");
@@ -809,8 +1094,14 @@ impl Translator {
         // Network
         en.insert(Tr::NetworkTitle, "Network & DNS");
         es.insert(Tr::NetworkTitle, "Red y DNS");
-        en.insert(Tr::NetworkSubtitle, "Pick fast DNS servers and measure their real latency from your connection.");
-        es.insert(Tr::NetworkSubtitle, "Elige servidores DNS rápidos y mide su latencia real desde tu conexión.");
+        en.insert(
+            Tr::NetworkSubtitle,
+            "Pick fast DNS servers and measure their real latency from your connection.",
+        );
+        es.insert(
+            Tr::NetworkSubtitle,
+            "Elige servidores DNS rápidos y mide su latencia real desde tu conexión.",
+        );
         en.insert(Tr::FlushDns, "Flush DNS Cache");
         es.insert(Tr::FlushDns, "Vaciar caché DNS");
         en.insert(Tr::RefreshAdapters, "Refresh");
@@ -823,7 +1114,10 @@ impl Translator {
         es.insert(Tr::AdaptersLoading, "Buscando…");
         en.insert(Tr::NoAdapters, "No network adapters found");
         es.insert(Tr::NoAdapters, "Sin adaptadores conectados");
-        en.insert(Tr::NoAdaptersDesc, "No active physical adapters detected. Connect a cable or Wi-Fi and click Refresh.");
+        en.insert(
+            Tr::NoAdaptersDesc,
+            "No active physical adapters detected. Connect a cable or Wi-Fi and click Refresh.",
+        );
         es.insert(Tr::NoAdaptersDesc, "No se encontraron adaptadores físicos activos. Conecta un cable o Wi-Fi y pulsa Actualizar.");
         en.insert(Tr::AdapterConnected, "Connected");
         es.insert(Tr::AdapterConnected, "Conectado");
@@ -837,8 +1131,14 @@ impl Translator {
         es.insert(Tr::DnsCustom, "DNS personalizado");
         en.insert(Tr::DnsPresetLabel, "DNS SERVER");
         es.insert(Tr::DnsPresetLabel, "SERVIDOR DNS");
-        en.insert(Tr::DnsAutoTooltip, "Windows obtains DNS servers automatically from your router or ISP.");
-        es.insert(Tr::DnsAutoTooltip, "Windows obtiene los servidores DNS automáticamente de tu router o proveedor.");
+        en.insert(
+            Tr::DnsAutoTooltip,
+            "Windows obtains DNS servers automatically from your router or ISP.",
+        );
+        es.insert(
+            Tr::DnsAutoTooltip,
+            "Windows obtiene los servidores DNS automáticamente de tu router o proveedor.",
+        );
         en.insert(Tr::DnsApply, "Apply");
         es.insert(Tr::DnsApply, "Aplicar");
         en.insert(Tr::DnsApplying, "Applying DNS…");
@@ -853,12 +1153,21 @@ impl Translator {
         es.insert(Tr::DnsBenchDesc, "Resuelve un dominio de prueba con cada proveedor desde tu conexión. Cuanto menor sea la latencia, más rápida será la respuesta inicial de las webs.");
         en.insert(Tr::DnsBenchBtn, "Measure Latency");
         es.insert(Tr::DnsBenchBtn, "Medir latencia");
-        en.insert(Tr::DnsBenchRunning, "Measuring latency for 4 DNS providers… (may take a few seconds)");
-        es.insert(Tr::DnsBenchRunning, "Midiendo latencia de 4 proveedores DNS… (puede tardar unos segundos)");
+        en.insert(
+            Tr::DnsBenchRunning,
+            "Measuring latency for 4 DNS providers… (may take a few seconds)",
+        );
+        es.insert(
+            Tr::DnsBenchRunning,
+            "Midiendo latencia de 4 proveedores DNS… (puede tardar unos segundos)",
+        );
         en.insert(Tr::DnsBenchResult, "ms");
         es.insert(Tr::DnsBenchResult, "ms");
         en.insert(Tr::DnsBenchBest, "Fastest from your connection: {} ({} ms)");
-        es.insert(Tr::DnsBenchBest, "El proveedor más rápido desde tu conexión es {} ({} ms)");
+        es.insert(
+            Tr::DnsBenchBest,
+            "El proveedor más rápido desde tu conexión es {} ({} ms)",
+        );
         en.insert(Tr::DnsBenchNoResponse, "No response");
         es.insert(Tr::DnsBenchNoResponse, "Sin respuesta");
         en.insert(Tr::DnsBenchNote, "Faster DNS doesn't increase your connection speed, but reduces the wait when opening pages. Test uses real A queries to www.microsoft.com.");
@@ -867,15 +1176,30 @@ impl Translator {
         // Settings
         en.insert(Tr::SettingsTitle, "Settings");
         es.insert(Tr::SettingsTitle, "Ajustes");
-        en.insert(Tr::SettingsSubtitle, "Customize Pulse Optimizer and manage your backups.");
-        es.insert(Tr::SettingsSubtitle, "Personaliza Pulse Optimizer y gestiona tus copias de seguridad.");
+        en.insert(
+            Tr::SettingsSubtitle,
+            "Customize Pulse Optimizer and manage your backups.",
+        );
+        es.insert(
+            Tr::SettingsSubtitle,
+            "Personaliza Pulse Optimizer y gestiona tus copias de seguridad.",
+        );
         en.insert(Tr::Appearance, "Appearance");
         es.insert(Tr::Appearance, "Apariencia");
-        en.insert(Tr::AppearanceDesc, "Choose the UI accent color. Changes apply and save instantly.");
-        es.insert(Tr::AppearanceDesc, "Elige el color de acento de la interfaz. El cambio se aplica y se guarda al instante.");
+        en.insert(
+            Tr::AppearanceDesc,
+            "Choose the UI accent color. Changes apply and save instantly.",
+        );
+        es.insert(
+            Tr::AppearanceDesc,
+            "Elige el color de acento de la interfaz. El cambio se aplica y se guarda al instante.",
+        );
         en.insert(Tr::MonitorSection, "Real-time Monitor");
         es.insert(Tr::MonitorSection, "Monitor en tiempo real");
-        en.insert(Tr::MonitorDesc, "How often the Dashboard, Processes, and charts refresh.");
+        en.insert(
+            Tr::MonitorDesc,
+            "How often the Dashboard, Processes, and charts refresh.",
+        );
         es.insert(Tr::MonitorDesc, "Frecuencia con la que se actualizan las estadísticas de Resumen, Procesos y las gráficas.");
         en.insert(Tr::RefreshEvery, "Every");
         es.insert(Tr::RefreshEvery, "Cada");
@@ -885,8 +1209,14 @@ impl Translator {
         es.insert(Tr::OpenDataFolder, "Abrir carpeta");
         en.insert(Tr::DataBackups, "Backups");
         es.insert(Tr::DataBackups, "Copias de seguridad");
-        en.insert(Tr::BackupsCount, "original values saved in backups.json · {} of {} tweaks active");
-        es.insert(Tr::BackupsCount, "valores originales guardados en backups.json · {} de {} optimizaciones activas");
+        en.insert(
+            Tr::BackupsCount,
+            "original values saved in backups.json · {} of {} tweaks active",
+        );
+        es.insert(
+            Tr::BackupsCount,
+            "valores originales guardados en backups.json · {} de {} optimizaciones activas",
+        );
         en.insert(Tr::BackupsDesc, "Before modifying any Registry value, its original content is saved so it can be restored.");
         es.insert(Tr::BackupsDesc, "Antes de modificar cualquier valor del Registro se guarda su contenido original para poder restaurarlo.");
         en.insert(Tr::RestoreBackups, "Restore Backups");
@@ -1000,7 +1330,9 @@ pub fn tr_fmt2(key: Tr, arg1: &str, arg2: &str) -> String {
 /// Get translation with three format arguments.
 pub fn tr_fmt3(key: Tr, arg1: &str, arg2: &str, arg3: &str) -> String {
     let base = tr(key);
-    base.replacen("{}", arg1, 1).replacen("{}", arg2, 1).replacen("{}", arg3, 1)
+    base.replacen("{}", arg1, 1)
+        .replacen("{}", arg2, 1)
+        .replacen("{}", arg3, 1)
 }
 
 thread_local! {

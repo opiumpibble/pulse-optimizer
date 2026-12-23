@@ -34,8 +34,16 @@ struct RawAdapter {
 pub const DNS_PRESETS: [(&str, &str, &[&str]); 4] = [
     ("Cloudflare", "1.1.1.1 · 1.0.0.1", &["1.1.1.1", "1.0.0.1"]),
     ("Google", "8.8.8.8 · 8.8.4.4", &["8.8.8.8", "8.8.4.4"]),
-    ("Quad9", "9.9.9.9 · 149.112.112.112", &["9.9.9.9", "149.112.112.112"]),
-    ("OpenDNS", "208.67.222.222 · 208.67.220.220", &["208.67.222.222", "208.67.220.220"]),
+    (
+        "Quad9",
+        "9.9.9.9 · 149.112.112.112",
+        &["9.9.9.9", "149.112.112.112"],
+    ),
+    (
+        "OpenDNS",
+        "208.67.222.222 · 208.67.220.220",
+        &["208.67.222.222", "208.67.220.220"],
+    ),
 ];
 
 /// Lista los adaptadores físicos activos con su DNS e IP actuales.
@@ -62,16 +70,20 @@ if ($out.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject $out -Compress
     if trimmed.is_empty() {
         return Ok(Vec::new());
     }
-    let value: serde_json::Value =
-        serde_json::from_str(trimmed).map_err(|e| format!("Respuesta inesperada de Windows: {e}"))?;
+    let value: serde_json::Value = serde_json::from_str(trimmed)
+        .map_err(|e| format!("Respuesta inesperada de Windows: {e}"))?;
     let list: Vec<serde_json::Value> = match value {
         serde_json::Value::Array(items) => items,
         other => vec![other],
     };
     let mut adapters = Vec::new();
     for item in list {
-        let Ok(raw) = serde_json::from_value::<RawAdapter>(item) else { continue };
-        let Some(if_index) = raw.if_index else { continue };
+        let Ok(raw) = serde_json::from_value::<RawAdapter>(item) else {
+            continue;
+        };
+        let Some(if_index) = raw.if_index else {
+            continue;
+        };
         adapters.push(AdapterInfo {
             name: raw.name.unwrap_or_else(|| "Adaptador".to_string()),
             desc: raw.desc.unwrap_or_default(),
@@ -129,7 +141,11 @@ pub fn bench_dns() -> Vec<BenchResult> {
     for (_, _, list) in DNS_PRESETS {
         servers.push(list[0]);
     }
-    let server_list = servers.iter().map(|s| format!("'{s}'")).collect::<Vec<_>>().join(",");
+    let server_list = servers
+        .iter()
+        .map(|s| format!("'{s}'"))
+        .collect::<Vec<_>>()
+        .join(",");
     let script = format!(
         r#"
 $results = @()
@@ -170,9 +186,14 @@ ConvertTo-Json -InputObject $results -Compress
         other => vec![other],
     };
     for item in items {
-        let Some(server) = item.get("server").and_then(|v| v.as_str()) else { continue };
+        let Some(server) = item.get("server").and_then(|v| v.as_str()) else {
+            continue;
+        };
         let ms = item.get("ms").and_then(|v| v.as_f64());
-        if let Some(entry) = out.iter_mut().find(|r| r.server.eq_ignore_ascii_case(server)) {
+        if let Some(entry) = out
+            .iter_mut()
+            .find(|r| r.server.eq_ignore_ascii_case(server))
+        {
             entry.ms = ms;
         }
     }

@@ -90,7 +90,10 @@ fn decode_sz(bytes: &[u8]) -> String {
 }
 
 fn encode_sz(s: &str) -> Vec<u8> {
-    s.encode_utf16().chain(std::iter::once(0)).flat_map(|u| u.to_le_bytes()).collect()
+    s.encode_utf16()
+        .chain(std::iter::once(0))
+        .flat_map(|u| u.to_le_bytes())
+        .collect()
 }
 
 impl RegData {
@@ -150,7 +153,12 @@ pub fn delete_reg_value(hive: Hive, path: &str, name: &str) -> Result<(), String
 }
 
 /// Escribe el contenido de una instantánea (o elimina el valor si era inexistente).
-pub fn restore_snapshot(hive: Hive, path: &str, name: &str, snap: Option<&RawVal>) -> Result<(), String> {
+pub fn restore_snapshot(
+    hive: Hive,
+    path: &str,
+    name: &str,
+    snap: Option<&RawVal>,
+) -> Result<(), String> {
     match snap {
         Some(raw) => {
             let root = RegKey::predef(hive.root());
@@ -260,11 +268,17 @@ impl BackupStore {
 
     pub fn save(&self) -> Result<(), String> {
         let txt = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        std::fs::write(Self::path(), txt).map_err(|e| format!("No se pudo guardar backups.json: {e}"))
+        std::fs::write(Self::path(), txt)
+            .map_err(|e| format!("No se pudo guardar backups.json: {e}"))
     }
 
     fn entry_key(hive: Hive, path: &str, name: &str) -> String {
-        format!("{}|{}|{}", hive.short(), path.to_ascii_lowercase(), name.to_ascii_lowercase())
+        format!(
+            "{}|{}|{}",
+            hive.short(),
+            path.to_ascii_lowercase(),
+            name.to_ascii_lowercase()
+        )
     }
 
     pub fn contains(&self, hive: Hive, path: &str, name: &str) -> bool {
@@ -273,13 +287,24 @@ impl BackupStore {
     }
 
     /// Guarda el valor original solo si aún no existe una copia para ese valor.
-    pub fn ensure_backup(&mut self, tweak_id: &str, tweak_name: &str, hive: Hive, path: &str, name: &str) {
+    pub fn ensure_backup(
+        &mut self,
+        tweak_id: &str,
+        tweak_name: &str,
+        hive: Hive,
+        path: &str,
+        name: &str,
+    ) {
         if self.contains(hive, path, name) {
             return;
         }
         let snap = read_raw(hive, path, name);
         let (existed, vtype, data) = match &snap {
-            Some(raw) => (true, Some(type_to_str(raw.vtype.clone()).to_string()), raw.bytes.clone()),
+            Some(raw) => (
+                true,
+                Some(type_to_str(raw.vtype.clone()).to_string()),
+                raw.bytes.clone(),
+            ),
             None => (false, None, Vec::new()),
         };
         self.entries.push(BackupEntry {
@@ -364,6 +389,9 @@ impl BackupStore {
     }
 
     pub fn count_for(&self, tweak_id: &str) -> usize {
-        self.entries.iter().filter(|e| e.tweak_id == tweak_id).count()
+        self.entries
+            .iter()
+            .filter(|e| e.tweak_id == tweak_id)
+            .count()
     }
 }

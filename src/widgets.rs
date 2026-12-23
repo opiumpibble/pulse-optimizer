@@ -2,8 +2,8 @@
 
 use egui::epaint::{PathShape, Shadow};
 use egui::{
-    pos2, vec2, Align, Align2, Color32, CornerRadius, CursorIcon, Frame, Margin, Painter, Pos2, Rect, Response,
-    Sense, Shape, Stroke, StrokeKind, Ui, Vec2,
+    pos2, vec2, Align, Align2, Color32, CornerRadius, CursorIcon, Frame, Margin, Painter, Pos2,
+    Rect, Response, Sense, Shape, Stroke, StrokeKind, Ui, Vec2,
 };
 
 use crate::theme::{font_semi, mix, with_alpha, Palette};
@@ -91,7 +91,12 @@ pub fn paint_icon(painter: &Painter, rect: Rect, kind: Icon, color: Color32, wei
         Icon::Sparkles => {
             let diamond = |cx: f32, cy: f32, rx: f32, ry: f32| -> Shape {
                 Shape::convex_polygon(
-                    vec![p(cx, cy - ry), p(cx + rx, cy), p(cx, cy + ry), p(cx - rx, cy)],
+                    vec![
+                        p(cx, cy - ry),
+                        p(cx + rx, cy),
+                        p(cx, cy + ry),
+                        p(cx - rx, cy),
+                    ],
                     color,
                     Stroke::NONE,
                 )
@@ -159,7 +164,10 @@ pub fn paint_icon(painter: &Painter, rect: Rect, kind: Icon, color: Color32, wei
             for i in 0..8 {
                 let a = (i as f32 * 45.0).to_radians();
                 let (s, c) = a.sin_cos();
-                shapes.push(line(&[(12.0 + 6.4 * c, 12.0 + 6.4 * s), (12.0 + 9.6 * c, 12.0 + 9.6 * s)]));
+                shapes.push(line(&[
+                    (12.0 + 6.4 * c, 12.0 + 6.4 * s),
+                    (12.0 + 9.6 * c, 12.0 + 9.6 * s),
+                ]));
             }
         }
         Icon::Search => {
@@ -225,7 +233,12 @@ pub fn paint_icon(painter: &Painter, rect: Rect, kind: Icon, color: Color32, wei
         Icon::Trash => {
             shapes.push(line(&[(3.8, 6.8), (20.2, 6.8)]));
             shapes.push(line(&[(9.4, 6.8), (9.4, 4.0), (14.6, 4.0), (14.6, 6.8)]));
-            shapes.push(closed(&[(5.8, 6.8), (7.0, 20.4), (17.0, 20.4), (18.2, 6.8)]));
+            shapes.push(closed(&[
+                (5.8, 6.8),
+                (7.0, 20.4),
+                (17.0, 20.4),
+                (18.2, 6.8),
+            ]));
             shapes.push(line(&[(10.0, 10.4), (10.0, 16.8)]));
             shapes.push(line(&[(14.0, 10.4), (14.0, 16.8)]));
         }
@@ -303,7 +316,10 @@ pub fn paint_icon(painter: &Painter, rect: Rect, kind: Icon, color: Color32, wei
             }
             shapes.push(Shape::line(pts, stroke));
             let a = 322.0_f32.to_radians();
-            shapes.push(line(&[(12.0, 13.0), (12.0 + 6.2 * a.cos(), 13.0 + 6.2 * a.sin())]));
+            shapes.push(line(&[
+                (12.0, 13.0),
+                (12.0 + 6.2 * a.cos(), 13.0 + 6.2 * a.sin()),
+            ]));
             shapes.push(dot(12.0, 13.0, 1.6));
         }
     }
@@ -326,7 +342,12 @@ pub fn icon_tile(ui: &mut Ui, p: &Palette, kind: Icon, color: Color32, size: f32
         let painter = ui.painter_at(rect);
         let cr = CornerRadius::same((size * 0.28) as u8);
         painter.rect_filled(rect, cr, with_alpha(color, 30));
-        painter.rect_stroke(rect, cr, Stroke::new(1.0, with_alpha(color, 55)), StrokeKind::Inside);
+        painter.rect_stroke(
+            rect,
+            cr,
+            Stroke::new(1.0, with_alpha(color, 55)),
+            StrokeKind::Inside,
+        );
         paint_icon(&painter, rect.shrink(size * 0.24), kind, color, 1.0);
     }
     let _ = p;
@@ -347,11 +368,18 @@ pub fn spinner(ui: &mut Ui, p: &Palette, size: f32, color: Color32) -> Response 
         let thickness = (size * 0.11).clamp(2.0, 3.6);
         let t = ui.ctx().input(|i| i.time) as f32;
         let start = t * 4.2;
-        painter.circle_stroke(center, radius, Stroke::new(thickness, with_alpha(p.text, 24)));
+        painter.circle_stroke(
+            center,
+            radius,
+            Stroke::new(thickness, with_alpha(p.text, 24)),
+        );
         let mut pts: Vec<Pos2> = Vec::new();
         for i in 0..=14 {
             let a = start + (i as f32 / 14.0) * std::f32::consts::TAU * 0.72;
-            pts.push(pos2(center.x + radius * a.cos(), center.y + radius * a.sin()));
+            pts.push(pos2(
+                center.x + radius * a.cos(),
+                center.y + radius * a.sin(),
+            ));
         }
         painter.add(Shape::line(pts.clone(), Stroke::new(thickness, color)));
         painter.circle_filled(pts[0], thickness * 0.5, color);
@@ -405,50 +433,100 @@ pub fn button(
     let pad_x = if icon_kind.is_some() { 11.0 } else { 16.0 };
     let icon_size = 15.0;
     let gap = if icon_kind.is_some() { 7.0 } else { 0.0 };
-    let galley = ui.painter().layout_no_wrap(label.to_string(), font.clone(), Color32::WHITE);
-    let icon_part = if icon_kind.is_some() { icon_size + gap } else { 0.0 };
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_string(), font.clone(), Color32::WHITE);
+    let icon_part = if icon_kind.is_some() {
+        icon_size + gap
+    } else {
+        0.0
+    };
     let w = pad_x * 2.0 + galley.size().x + icon_part;
     let h = 36.0;
-    let sense = if enabled { Sense::click() } else { Sense::hover() };
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
     let (rect, resp) = ui.allocate_exact_size(vec2(w, h), sense);
-    let resp = resp.on_hover_cursor(if enabled { CursorIcon::PointingHand } else { CursorIcon::Default });
+    let resp = resp.on_hover_cursor(if enabled {
+        CursorIcon::PointingHand
+    } else {
+        CursorIcon::Default
+    });
     if ui.is_rect_visible(rect) {
         let hovered = enabled && resp.hovered();
         let (fill, stroke_c, text_c) = match kind {
             BtnKind::Primary => (
-                if hovered { mix(p.accent, Color32::WHITE, 0.16) } else { p.accent },
+                if hovered {
+                    mix(p.accent, Color32::WHITE, 0.16)
+                } else {
+                    p.accent
+                },
                 with_alpha(mix(p.accent, Color32::WHITE, 0.35), 160),
                 p.on_accent,
             ),
             BtnKind::Secondary => (
                 if hovered { p.card_hover } else { p.card_2 },
-                if hovered { with_alpha(p.accent, 150) } else { p.border_strong },
+                if hovered {
+                    with_alpha(p.accent, 150)
+                } else {
+                    p.border_strong
+                },
                 p.text,
             ),
             BtnKind::Ghost => (
-                if hovered { with_alpha(p.text, 16) } else { Color32::TRANSPARENT },
+                if hovered {
+                    with_alpha(p.text, 16)
+                } else {
+                    Color32::TRANSPARENT
+                },
                 Color32::TRANSPARENT,
                 p.text_2,
             ),
             BtnKind::Danger => (
-                if hovered { mix(p.red, Color32::WHITE, 0.14) } else { p.red },
+                if hovered {
+                    mix(p.red, Color32::WHITE, 0.14)
+                } else {
+                    p.red
+                },
                 with_alpha(p.red, 190),
                 Color32::from_rgb(0x1B, 0x0A, 0x0F),
             ),
             BtnKind::Success => (
-                if hovered { mix(p.green, Color32::WHITE, 0.14) } else { p.green },
+                if hovered {
+                    mix(p.green, Color32::WHITE, 0.14)
+                } else {
+                    p.green
+                },
                 with_alpha(p.green, 190),
                 Color32::from_rgb(0x05, 0x1B, 0x12),
             ),
             BtnKind::DangerGhost => (
-                if hovered { with_alpha(p.red, 38) } else { Color32::TRANSPARENT },
-                if hovered { with_alpha(p.red, 150) } else { p.border_strong },
+                if hovered {
+                    with_alpha(p.red, 38)
+                } else {
+                    Color32::TRANSPARENT
+                },
+                if hovered {
+                    with_alpha(p.red, 150)
+                } else {
+                    p.border_strong
+                },
                 p.red,
             ),
         };
         let fill = if enabled { fill } else { with_alpha(fill, 90) };
-        let text_c = if enabled { text_c } else { with_alpha(text_c, 110) };
-        let stroke_c = if enabled { stroke_c } else { with_alpha(stroke_c, 60) };
+        let text_c = if enabled {
+            text_c
+        } else {
+            with_alpha(text_c, 110)
+        };
+        let stroke_c = if enabled {
+            stroke_c
+        } else {
+            with_alpha(stroke_c, 60)
+        };
         let painter = ui.painter_at(rect);
         let cr = CornerRadius::same(10);
         if fill.a() > 0 {
@@ -460,7 +538,10 @@ pub fn button(
         let content_w = galley.size().x + icon_part;
         let start_x = rect.center().x - content_w / 2.0;
         if let Some(ic) = icon_kind {
-            let irect = Rect::from_center_size(pos2(start_x + icon_size / 2.0, rect.center().y), vec2(icon_size, icon_size));
+            let irect = Rect::from_center_size(
+                pos2(start_x + icon_size / 2.0, rect.center().y),
+                vec2(icon_size, icon_size),
+            );
             paint_icon(&painter, irect, ic, text_c, 1.0);
         }
         painter.text(
@@ -477,9 +558,17 @@ pub fn button(
 /// Botón cuadrado con solo icono.
 pub fn icon_button(ui: &mut Ui, p: &Palette, ic: Icon, enabled: bool, tooltip: &str) -> Response {
     let size = 36.0;
-    let sense = if enabled { Sense::click() } else { Sense::hover() };
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
     let (rect, resp) = ui.allocate_exact_size(vec2(size, size), sense);
-    let resp = resp.on_hover_cursor(if enabled { CursorIcon::PointingHand } else { CursorIcon::Default });
+    let resp = resp.on_hover_cursor(if enabled {
+        CursorIcon::PointingHand
+    } else {
+        CursorIcon::Default
+    });
     if ui.is_rect_visible(rect) {
         let hovered = enabled && resp.hovered();
         let painter = ui.painter_at(rect);
@@ -488,19 +577,40 @@ pub fn icon_button(ui: &mut Ui, p: &Palette, ic: Icon, enabled: bool, tooltip: &
         painter.rect_stroke(
             rect,
             cr,
-            Stroke::new(1.0, if hovered { with_alpha(p.accent, 150) } else { p.border_strong }),
+            Stroke::new(
+                1.0,
+                if hovered {
+                    with_alpha(p.accent, 150)
+                } else {
+                    p.border_strong
+                },
+            ),
             StrokeKind::Inside,
         );
-        let color = if enabled { if hovered { p.accent } else { p.text_2 } } else { with_alpha(p.text_2, 90) };
+        let color = if enabled {
+            if hovered {
+                p.accent
+            } else {
+                p.text_2
+            }
+        } else {
+            with_alpha(p.text_2, 90)
+        };
         paint_icon(&painter, rect.shrink(10.0), ic, color, 1.0);
     }
-    if tooltip.is_empty() { resp } else { resp.on_hover_text(tooltip) }
+    if tooltip.is_empty() {
+        resp
+    } else {
+        resp.on_hover_text(tooltip)
+    }
 }
 
 /// Botón tipo píldora (filtros y selección).
 pub fn chip(ui: &mut Ui, p: &Palette, label: &str, selected: bool, accent: Color32) -> Response {
     let font = font_semi(12.5);
-    let galley = ui.painter().layout_no_wrap(label.to_string(), font.clone(), Color32::WHITE);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_string(), font.clone(), Color32::WHITE);
     let w = galley.size().x + 26.0;
     let h = 30.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
@@ -523,11 +633,30 @@ pub fn chip(ui: &mut Ui, p: &Palette, label: &str, selected: bool, accent: Color
     resp
 }
 
-pub fn text_button(ui: &mut Ui, p: &Palette, label: &str, color: Color32, enabled: bool) -> Response {
+pub fn text_button(
+    ui: &mut Ui,
+    p: &Palette,
+    label: &str,
+    color: Color32,
+    enabled: bool,
+) -> Response {
     let font = font_semi(12.5);
-    let galley = ui.painter().layout_no_wrap(label.to_string(), font.clone(), color);
-    let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(12.0, 8.0), if enabled { Sense::click() } else { Sense::hover() });
-    let resp = resp.on_hover_cursor(if enabled { CursorIcon::PointingHand } else { CursorIcon::Default });
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_string(), font.clone(), color);
+    let (rect, resp) = ui.allocate_exact_size(
+        galley.size() + vec2(12.0, 8.0),
+        if enabled {
+            Sense::click()
+        } else {
+            Sense::hover()
+        },
+    );
+    let resp = resp.on_hover_cursor(if enabled {
+        CursorIcon::PointingHand
+    } else {
+        CursorIcon::Default
+    });
     if ui.is_rect_visible(rect) {
         let painter = ui.painter_at(rect);
         let c = if !enabled {
@@ -550,9 +679,17 @@ pub fn badge(ui: &mut Ui, p: &Palette, text: &str, color: Color32) -> Response {
     badge_with_icon(ui, p, text, color, None)
 }
 
-pub fn badge_with_icon(ui: &mut Ui, p: &Palette, text: &str, color: Color32, ic: Option<Icon>) -> Response {
+pub fn badge_with_icon(
+    ui: &mut Ui,
+    p: &Palette,
+    text: &str,
+    color: Color32,
+    ic: Option<Icon>,
+) -> Response {
     let font = font_semi(11.0);
-    let galley = ui.painter().layout_no_wrap(text.to_string(), font.clone(), color);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(text.to_string(), font.clone(), color);
     let ih = if ic.is_some() { 12.0 } else { 0.0 };
     let w = galley.size().x + if ic.is_some() { 18.0 } else { 16.0 };
     let h = 22.0;
@@ -561,11 +698,17 @@ pub fn badge_with_icon(ui: &mut Ui, p: &Palette, text: &str, color: Color32, ic:
         let painter = ui.painter_at(rect);
         let cr = CornerRadius::same(11);
         painter.rect_filled(rect, cr, with_alpha(color, 26));
-        painter.rect_stroke(rect, cr, Stroke::new(1.0, with_alpha(color, 60)), StrokeKind::Inside);
+        painter.rect_stroke(
+            rect,
+            cr,
+            Stroke::new(1.0, with_alpha(color, 60)),
+            StrokeKind::Inside,
+        );
         let content_w = galley.size().x + ih;
         let start = rect.center().x - content_w / 2.0;
         if let Some(ic) = ic {
-            let irect = Rect::from_center_size(pos2(start + 6.0, rect.center().y), vec2(12.0, 12.0));
+            let irect =
+                Rect::from_center_size(pos2(start + 6.0, rect.center().y), vec2(12.0, 12.0));
             paint_icon(&painter, irect, ic, color, 1.15);
         }
         painter.text(
@@ -586,36 +729,85 @@ pub fn badge_with_icon(ui: &mut Ui, p: &Palette, text: &str, color: Color32, ic:
 
 /// Interruptor animado. No modifica el estado: el llamador decide qué hacer al hacer clic.
 pub fn toggle(ui: &mut Ui, p: &Palette, on: bool, enabled: bool) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(46.0, 26.0), if enabled { Sense::click() } else { Sense::hover() });
-    let resp = resp.on_hover_cursor(if enabled { CursorIcon::PointingHand } else { CursorIcon::NotAllowed });
+    let (rect, resp) = ui.allocate_exact_size(
+        vec2(46.0, 26.0),
+        if enabled {
+            Sense::click()
+        } else {
+            Sense::hover()
+        },
+    );
+    let resp = resp.on_hover_cursor(if enabled {
+        CursorIcon::PointingHand
+    } else {
+        CursorIcon::NotAllowed
+    });
     if ui.is_rect_visible(rect) {
         let t = ui.ctx().animate_bool_responsive(resp.id.with("anim"), on);
         let painter = ui.painter_at(rect);
         let cr = CornerRadius::same(13);
         let off = mix(p.card_2, p.muted, 0.35);
-        let on_col = if enabled { p.accent } else { with_alpha(p.accent, 120) };
+        let on_col = if enabled {
+            p.accent
+        } else {
+            with_alpha(p.accent, 120)
+        };
         let bg = mix(off, on_col, t);
         painter.rect_filled(rect, cr, if enabled { bg } else { with_alpha(bg, 160) });
         if t < 0.99 && enabled && resp.hovered() {
-            painter.rect_stroke(rect, cr, Stroke::new(1.0, with_alpha(p.text, 60)), StrokeKind::Inside);
+            painter.rect_stroke(
+                rect,
+                cr,
+                Stroke::new(1.0, with_alpha(p.text, 60)),
+                StrokeKind::Inside,
+            );
         }
         let knob_r = 9.5;
         let cx = rect.left() + 13.0 + t * (rect.width() - 26.0);
-        painter.circle_filled(pos2(cx, rect.center().y + 1.0), knob_r, Color32::from_black_alpha(50));
-        painter.circle_filled(pos2(cx, rect.center().y), knob_r, if enabled { Color32::WHITE } else { with_alpha(Color32::WHITE, 150) });
+        painter.circle_filled(
+            pos2(cx, rect.center().y + 1.0),
+            knob_r,
+            Color32::from_black_alpha(50),
+        );
+        painter.circle_filled(
+            pos2(cx, rect.center().y),
+            knob_r,
+            if enabled {
+                Color32::WHITE
+            } else {
+                with_alpha(Color32::WHITE, 150)
+            },
+        );
     }
     resp
 }
 
 /// Casilla de verificación redondeada.
 pub fn checkbox(ui: &mut Ui, p: &Palette, checked: bool, enabled: bool) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(22.0, 22.0), if enabled { Sense::click() } else { Sense::hover() });
-    let resp = resp.on_hover_cursor(if enabled { CursorIcon::PointingHand } else { CursorIcon::NotAllowed });
+    let (rect, resp) = ui.allocate_exact_size(
+        vec2(22.0, 22.0),
+        if enabled {
+            Sense::click()
+        } else {
+            Sense::hover()
+        },
+    );
+    let resp = resp.on_hover_cursor(if enabled {
+        CursorIcon::PointingHand
+    } else {
+        CursorIcon::NotAllowed
+    });
     if ui.is_rect_visible(rect) {
-        let t = ui.ctx().animate_bool_responsive(resp.id.with("chk"), checked);
+        let t = ui
+            .ctx()
+            .animate_bool_responsive(resp.id.with("chk"), checked);
         let painter = ui.painter_at(rect);
         let cr = CornerRadius::same(6);
-        let accent = if enabled { p.accent } else { with_alpha(p.accent, 110) };
+        let accent = if enabled {
+            p.accent
+        } else {
+            with_alpha(p.accent, 110)
+        };
         let fill = mix(p.card_2, accent, t);
         let stroke_col = if t > 0.5 {
             with_alpha(accent, 200)
@@ -629,7 +821,11 @@ pub fn checkbox(ui: &mut Ui, p: &Palette, checked: bool, enabled: bool) -> Respo
         painter.rect_filled(rect, cr, fill);
         painter.rect_stroke(rect, cr, Stroke::new(1.2, stroke_col), StrokeKind::Inside);
         if t > 0.05 {
-            let color = if enabled { p.on_accent } else { with_alpha(p.on_accent, 150) };
+            let color = if enabled {
+                p.on_accent
+            } else {
+                with_alpha(p.on_accent, 150)
+            };
             let c = with_alpha(color, (t * 255.0) as u8);
             let pts = vec![
                 pos2(rect.left() + 5.6, rect.top() + 11.4),
@@ -680,7 +876,16 @@ pub fn search_box(ui: &mut Ui, p: &Palette, query: &mut String, hint: &str, widt
 // ---------------------------------------------------------------------------
 
 /// Dibuja un anillo de progreso con halo tenue. `frac` entre 0 y 1.
-pub fn paint_ring(painter: &Painter, center: Pos2, radius: f32, thickness: f32, frac: f32, color: Color32, track: Color32, glow: bool) {
+pub fn paint_ring(
+    painter: &Painter,
+    center: Pos2,
+    radius: f32,
+    thickness: f32,
+    frac: f32,
+    color: Color32,
+    track: Color32,
+    glow: bool,
+) {
     let f = frac.clamp(0.0, 1.0);
     painter.circle_stroke(center, radius, Stroke::new(thickness, track));
     if f <= 0.001 {
@@ -692,10 +897,16 @@ pub fn paint_ring(painter: &Painter, center: Pos2, radius: f32, thickness: f32, 
     let mut pts: Vec<Pos2> = Vec::with_capacity(steps + 1);
     for i in 0..=steps {
         let a = start + sweep * i as f32 / steps as f32;
-        pts.push(pos2(center.x + radius * a.cos(), center.y + radius * a.sin()));
+        pts.push(pos2(
+            center.x + radius * a.cos(),
+            center.y + radius * a.sin(),
+        ));
     }
     if glow {
-        painter.add(Shape::line(pts.clone(), Stroke::new(thickness * 2.3, with_alpha(color, 22))));
+        painter.add(Shape::line(
+            pts.clone(),
+            Stroke::new(thickness * 2.3, with_alpha(color, 22)),
+        ));
     }
     painter.add(Shape::line(pts.clone(), Stroke::new(thickness, color)));
     painter.circle_filled(pts[0], thickness * 0.5, color);
@@ -718,14 +929,21 @@ pub fn line_chart(ui: &mut Ui, p: &Palette, height: f32, series: &[ChartSeries<'
     }
     let painter = ui.painter_at(rect);
     let legend_rect = Rect::from_min_size(rect.min, vec2(width, legend_h));
-    let plot = Rect::from_min_max(pos2(rect.left() + 34.0, rect.top() + legend_h + 4.0), pos2(rect.right() - 6.0, rect.bottom() - 14.0));
+    let plot = Rect::from_min_max(
+        pos2(rect.left() + 34.0, rect.top() + legend_h + 4.0),
+        pos2(rect.right() - 6.0, rect.bottom() - 14.0),
+    );
 
     // Leyenda
     let mut lx = rect.left();
     for s in series {
         painter.circle_filled(pos2(lx + 5.0, legend_rect.top() + 10.0), 4.0, s.color);
         let g = painter.layout_no_wrap(s.name.to_string(), font_semi(12.0), p.text_2);
-        painter.galley(pos2(lx + 14.0, legend_rect.top() + 10.0 - g.size().y / 2.0), g.clone(), p.text_2);
+        painter.galley(
+            pos2(lx + 14.0, legend_rect.top() + 10.0 - g.size().y / 2.0),
+            g.clone(),
+            p.text_2,
+        );
         lx += 14.0 + g.size().x + 18.0;
     }
 
@@ -733,13 +951,25 @@ pub fn line_chart(ui: &mut Ui, p: &Palette, height: f32, series: &[ChartSeries<'
     for i in 0..=4 {
         let f = i as f32 / 4.0;
         let y = plot.bottom() - f * plot.height();
-        painter.line_segment([pos2(plot.left(), y), pos2(plot.right(), y)], Stroke::new(1.0, with_alpha(p.text, if i == 0 { 28 } else { 14 })));
+        painter.line_segment(
+            [pos2(plot.left(), y), pos2(plot.right(), y)],
+            Stroke::new(1.0, with_alpha(p.text, if i == 0 { 28 } else { 14 })),
+        );
         let label = format!("{:.0}%", f * 100.0);
-        painter.text(pos2(plot.left() - 7.0, y), Align2::RIGHT_CENTER, label, crate::theme::font_reg(10.5), p.muted);
+        painter.text(
+            pos2(plot.left() - 7.0, y),
+            Align2::RIGHT_CENTER,
+            label,
+            crate::theme::font_reg(10.5),
+            p.muted,
+        );
     }
     for i in 0..=4 {
         let x = plot.left() + plot.width() * i as f32 / 4.0;
-        painter.line_segment([pos2(x, plot.top()), pos2(x, plot.bottom())], Stroke::new(1.0, with_alpha(p.text, 10)));
+        painter.line_segment(
+            [pos2(x, plot.top()), pos2(x, plot.bottom())],
+            Stroke::new(1.0, with_alpha(p.text, 10)),
+        );
     }
 
     let n_max = series.iter().map(|s| s.values.len()).max().unwrap_or(0);
@@ -761,16 +991,36 @@ pub fn line_chart(ui: &mut Ui, p: &Palette, height: f32, series: &[ChartSeries<'
             let i0 = (pos.floor() as usize).min(n_max - 1);
             let i1 = (i0 + 1).min(n_max - 1);
             let frac = pos - pos.floor();
-            let v0 = s.values.get(i0.wrapping_sub(offset)).copied().unwrap_or(0.0);
-            let v1 = s.values.get(i1.wrapping_sub(offset)).copied().unwrap_or(0.0);
+            let v0 = s
+                .values
+                .get(i0.wrapping_sub(offset))
+                .copied()
+                .unwrap_or(0.0);
+            let v1 = s
+                .values
+                .get(i1.wrapping_sub(offset))
+                .copied()
+                .unwrap_or(0.0);
             let v = (v0 + (v1 - v0) * frac).clamp(0.0, 100.0);
             let y = y_at(v);
             if y < plot.bottom() {
-                painter.rect_filled(Rect::from_min_max(pos2(x - step * 0.5, y), pos2(x + step * 0.5 + 0.5, plot.bottom())), CornerRadius::ZERO, with_alpha(s.color, 20));
+                painter.rect_filled(
+                    Rect::from_min_max(
+                        pos2(x - step * 0.5, y),
+                        pos2(x + step * 0.5 + 0.5, plot.bottom()),
+                    ),
+                    CornerRadius::ZERO,
+                    with_alpha(s.color, 20),
+                );
             }
         }
         // Línea
-        let pts: Vec<Pos2> = s.values.iter().enumerate().map(|(i, v)| pos2(x_at(i + offset), y_at(*v))).collect();
+        let pts: Vec<Pos2> = s
+            .values
+            .iter()
+            .enumerate()
+            .map(|(i, v)| pos2(x_at(i + offset), y_at(*v)))
+            .collect();
         if pts.len() >= 2 {
             painter.add(Shape::line(pts.clone(), Stroke::new(2.0, s.color)));
             if let Some(last) = pts.last() {
@@ -780,7 +1030,10 @@ pub fn line_chart(ui: &mut Ui, p: &Palette, height: f32, series: &[ChartSeries<'
         }
     }
     // Recorte visual del borde superior del área de la gráfica
-    painter.line_segment([plot.left_top(), plot.right_top()], Stroke::new(1.0, with_alpha(p.text, 22)));
+    painter.line_segment(
+        [plot.left_top(), plot.right_top()],
+        Stroke::new(1.0, with_alpha(p.text, 22)),
+    );
     let _ = PathShape::line(Vec::new(), Stroke::NONE);
 }
 
@@ -819,7 +1072,11 @@ pub fn card_title(ui: &mut Ui, p: &Palette, title: &str, ic: Option<Icon>, color
             let (r, _) = ui.allocate_exact_size(vec2(17.0, 17.0), Sense::hover());
             paint_icon(ui.painter(), r, ic, color, 1.0);
         }
-        ui.label(egui::RichText::new(title).font(crate::theme::font_semi(15.0)).color(p.text));
+        ui.label(
+            egui::RichText::new(title)
+                .font(crate::theme::font_semi(15.0))
+                .color(p.text),
+        );
     });
 }
 
@@ -829,19 +1086,45 @@ pub fn info_row(ui: &mut Ui, p: &Palette, label: &str, value: &str) {
         ui.spacing_mut().item_spacing.x = 8.0;
         ui.add_sized(
             [86.0, 20.0],
-            egui::Label::new(egui::RichText::new(label).font(crate::theme::font_reg(12.0)).color(p.muted)).halign(Align::LEFT),
+            egui::Label::new(
+                egui::RichText::new(label)
+                    .font(crate::theme::font_reg(12.0))
+                    .color(p.muted),
+            )
+            .halign(Align::LEFT),
         );
-        ui.add(egui::Label::new(egui::RichText::new(value).font(crate::theme::font_reg(13.0)).color(p.text)).wrap());
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(value)
+                    .font(crate::theme::font_reg(13.0))
+                    .color(p.text),
+            )
+            .wrap(),
+        );
     });
 }
 
 /// Cabecera estándar de página: título grande, subtítulo y cierre derecho opcional.
-pub fn page_header(ui: &mut Ui, p: &Palette, title: &str, subtitle: &str, right: impl FnOnce(&mut Ui)) {
+pub fn page_header(
+    ui: &mut Ui,
+    p: &Palette,
+    title: &str,
+    subtitle: &str,
+    right: impl FnOnce(&mut Ui),
+) {
     ui.horizontal(|ui| {
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
-            ui.label(egui::RichText::new(title).font(crate::theme::font_bold(26.0)).color(p.text));
-            ui.label(egui::RichText::new(subtitle).font(crate::theme::font_reg(13.0)).color(p.text_2));
+            ui.label(
+                egui::RichText::new(title)
+                    .font(crate::theme::font_bold(26.0))
+                    .color(p.text),
+            );
+            ui.label(
+                egui::RichText::new(subtitle)
+                    .font(crate::theme::font_reg(13.0))
+                    .color(p.text_2),
+            );
         });
         ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
             right(ui);
@@ -858,9 +1141,17 @@ pub fn empty_state(ui: &mut Ui, p: &Palette, ic: Icon, title: &str, desc: &str) 
         painter.circle_filled(rect.center(), 27.0, p.card_2);
         paint_icon(&painter, rect.shrink(14.0), ic, p.muted, 1.0);
         ui.add_space(8.0);
-        ui.label(egui::RichText::new(title).font(crate::theme::font_semi(15.0)).color(p.text));
+        ui.label(
+            egui::RichText::new(title)
+                .font(crate::theme::font_semi(15.0))
+                .color(p.text),
+        );
         ui.add_space(2.0);
-        ui.label(egui::RichText::new(desc).font(crate::theme::font_reg(12.5)).color(p.text_2));
+        ui.label(
+            egui::RichText::new(desc)
+                .font(crate::theme::font_reg(12.5))
+                .color(p.text_2),
+        );
         ui.add_space(14.0);
     });
 }

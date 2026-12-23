@@ -13,14 +13,15 @@ use std::time::{Duration, Instant};
 
 use eframe::CreationContext;
 use egui::{
-    vec2, Align, Align2, Color32, Context, CornerRadius, Frame, Id, Key, Layout, Margin, Modifiers, Order,
-    RichText, ScrollArea, Sense, Stroke, StrokeKind, Ui, ViewportCommand,
+    vec2, Align, Align2, Color32, Context, CornerRadius, Frame, Id, Key, Layout, Margin, Modifiers,
+    Order, RichText, ScrollArea, Sense, Stroke, StrokeKind, Ui, ViewportCommand,
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use sysinfo::System;
 
 use crate::backup::BackupStore;
 use crate::cleanup::{self, CatDef, CleanupId, CleanupMsg};
+use crate::format::format_bytes;
 use crate::format::format_unix_date;
 use crate::i18n::{tr, Tr};
 use crate::monitor::{Monitor, ProcInfo};
@@ -34,7 +35,6 @@ use crate::theme::{
 use crate::tweaks::{self, Category, ProfileOutcome, TweakStatus};
 use crate::widgets::{self, paint_icon, BtnKind, Icon};
 use crate::win;
-use crate::format::format_bytes;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
@@ -153,7 +153,10 @@ pub enum ProcSort {
 }
 
 pub enum NetOp {
-    Dns { result: Result<(), String>, adapters: Option<Vec<AdapterInfo>> },
+    Dns {
+        result: Result<(), String>,
+        adapters: Option<Vec<AdapterInfo>>,
+    },
     Load(Result<Vec<AdapterInfo>, String>),
 }
 
@@ -226,7 +229,10 @@ impl App {
         let monitor = Monitor::new();
         let backup = BackupStore::load();
         let (cleanup_tx, cleanup_rx) = mpsc::channel();
-        let cats = cleanup::definitions().into_iter().map(CatState::new).collect();
+        let cats = cleanup::definitions()
+            .into_iter()
+            .map(CatState::new)
+            .collect();
 
         let mut app = Self {
             page: start,
@@ -327,7 +333,8 @@ impl App {
             .interactable(false)
             .show(ctx, |ui| {
                 let fade = ((1.0 - progress) * 8.0).clamp(0.0, 1.0);
-                let a = |c: Color32, alpha: f32| with_alpha(c, (alpha.clamp(0.0, 1.0) * 255.0) as u8);
+                let a =
+                    |c: Color32, alpha: f32| with_alpha(c, (alpha.clamp(0.0, 1.0) * 255.0) as u8);
                 Frame::new()
                     .fill(a(mix(p.card_2, color, 0.10), fade))
                     .stroke(Stroke::new(1.0, a(color, 0.55 * fade)))
@@ -343,10 +350,17 @@ impl App {
                         ui.set_max_width(430.0);
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 10.0;
-                            let (irect, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
+                            let (irect, _) =
+                                ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
                             let painter = ui.painter_at(irect);
                             painter.circle_filled(irect.center(), 11.0, a(color, 0.18 * fade));
-                            paint_icon(&painter, irect.shrink(5.0), Self::toast_icon(kind), a(color, fade), 1.25);
+                            paint_icon(
+                                &painter,
+                                irect.shrink(5.0),
+                                Self::toast_icon(kind),
+                                a(color, fade),
+                                1.25,
+                            );
                             ui.add(
                                 egui::Label::new(
                                     RichText::new(text)
@@ -408,11 +422,17 @@ impl App {
                 ui.add_space(6.0);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
-                    let kind = if danger { BtnKind::Danger } else { BtnKind::Primary };
+                    let kind = if danger {
+                        BtnKind::Danger
+                    } else {
+                        BtnKind::Primary
+                    };
                     if widgets::button(ui, &p, &confirm_label, None, kind, true).clicked() {
                         decision = Some(true);
                     }
-                    if widgets::button(ui, &p, tr(Tr::Cancel), None, BtnKind::Secondary, true).clicked() {
+                    if widgets::button(ui, &p, tr(Tr::Cancel), None, BtnKind::Secondary, true)
+                        .clicked()
+                    {
                         decision = Some(false);
                     }
                 });
@@ -442,20 +462,38 @@ impl App {
                     self.mark_tweaks_dirty();
                     if failed > 0 {
                         self.toast(
-                            format!("{} {}. {} {} ({}).", tr(Tr::FilesFound), restored, tr(Tr::CategorySkipped), failed, tr(Tr::AdminRequired)),
+                            format!(
+                                "{} {}. {} {} ({}).",
+                                tr(Tr::FilesFound),
+                                restored,
+                                tr(Tr::CategorySkipped),
+                                failed,
+                                tr(Tr::AdminRequired)
+                            ),
                             ToastKind::Warn,
                         );
                     } else {
-                        self.toast(format!("{} ({})", tr(Tr::CleanupComplete), restored), ToastKind::Success);
+                        self.toast(
+                            format!("{} ({})", tr(Tr::CleanupComplete), restored),
+                            ToastKind::Success,
+                        );
                     }
                 }
             }
             ConfirmAction::KillProcess { pid, name } => {
                 if self.monitor.kill_process(pid) {
-                    self.toast(format!("{} {} (PID {})", tr(Tr::KillConfirmTitle), name, pid), ToastKind::Success);
+                    self.toast(
+                        format!("{} {} (PID {})", tr(Tr::KillConfirmTitle), name, pid),
+                        ToastKind::Success,
+                    );
                 } else {
                     self.toast(
-                        format!("{} {}. {}", tr(Tr::KillConfirmTitle), name, tr(Tr::AdminNeeded)),
+                        format!(
+                            "{} {}. {}",
+                            tr(Tr::KillConfirmTitle),
+                            name,
+                            tr(Tr::AdminNeeded)
+                        ),
                         ToastKind::Error,
                     );
                 }
@@ -520,7 +558,9 @@ impl App {
     }
 
     pub fn toggle_tweak(&mut self, id: &str) {
-        let Some(t) = tweaks::find_tweak(id) else { return };
+        let Some(t) = tweaks::find_tweak(id) else {
+            return;
+        };
         let st = tweaks::status(t);
         let result = if st == TweakStatus::Inactive {
             tweaks::apply_tweak(id, &mut self.backup)
@@ -537,7 +577,9 @@ impl App {
     }
 
     pub fn apply_profile(&mut self, id: &str) {
-        let Some(profile) = tweaks::PROFILES.iter().find(|p| p.id == id) else { return };
+        let Some(profile) = tweaks::PROFILES.iter().find(|p| p.id == id) else {
+            return;
+        };
         let name = profile.name;
         let ProfileOutcome {
             applied,
@@ -557,7 +599,12 @@ impl App {
             msg.push_str(&format!(", {} {}", admin_needed.len(), tr(Tr::AdminNeeded)));
         }
         if !failed.is_empty() {
-            msg.push_str(&format!(", {} {} ({})", failed.len(), tr(Tr::StatusPartial), failed[0]));
+            msg.push_str(&format!(
+                ", {} {} ({})",
+                failed.len(),
+                tr(Tr::StatusPartial),
+                failed[0]
+            ));
         }
         let kind = if !failed.is_empty() || (applied == 0 && !admin_needed.is_empty()) {
             ToastKind::Warn
@@ -618,7 +665,12 @@ impl App {
             Ok(_) => {
                 self.refresh_power();
                 self.toast(
-                    format!("{}: {} ({})", tr(Tr::PowerPlanTitle), kind.label(), self.active_plan),
+                    format!(
+                        "{}: {} ({})",
+                        tr(Tr::PowerPlanTitle),
+                        kind.label(),
+                        self.active_plan
+                    ),
                     ToastKind::Success,
                 );
             }
@@ -638,13 +690,20 @@ impl App {
         let msg = if self.is_admin {
             format!(
                 "{} {} {} {}. {} {}.",
-                tr(Tr::RestoreAll), active, tr(Tr::OptimizeTitle), tr(Tr::BackupCount),
-                tr(Tr::RestoreAllConfirm), tr(Tr::RestoreAllConfirmAdmin)
+                tr(Tr::RestoreAll),
+                active,
+                tr(Tr::OptimizeTitle),
+                tr(Tr::BackupCount),
+                tr(Tr::RestoreAllConfirm),
+                tr(Tr::RestoreAllConfirmAdmin)
             )
         } else {
             format!(
                 "{} {} {} {}. {}.",
-                tr(Tr::RestoreAll), active, tr(Tr::OptimizeTitle), tr(Tr::AdminNeeded),
+                tr(Tr::RestoreAll),
+                active,
+                tr(Tr::OptimizeTitle),
+                tr(Tr::AdminNeeded),
                 tr(Tr::RestoreAllConfirmAdmin)
             )
         };
@@ -711,7 +770,12 @@ impl App {
         let mut list = lines.join("\n");
         if lines.len() > 6 {
             list = lines[..6].join("\n");
-            list.push_str(&format!("\n... {} {} {}", lines.len() - 6, tr(Tr::Categories), tr(Tr::More)));
+            list.push_str(&format!(
+                "\n... {} {} {}",
+                lines.len() - 6,
+                tr(Tr::Categories),
+                tr(Tr::More)
+            ));
         }
         let message = format!(
             "{} {total_files} {} ({}). {}\n\n{list}",
@@ -785,7 +849,12 @@ impl App {
                         c.live_bytes = bytes;
                     }
                 }
-                CleanupMsg::ScanDone { id, files, bytes, error } => {
+                CleanupMsg::ScanDone {
+                    id,
+                    files,
+                    bytes,
+                    error,
+                } => {
                     let is_admin = self.is_admin;
                     if let Some(c) = self.cu.cats.iter_mut().find(|c| c.def.id == id) {
                         c.status = CatStatus::Ready;
@@ -795,7 +864,10 @@ impl App {
                         c.sel = bytes > 0 && (is_admin || !c.def.needs_admin);
                     }
                     if let Some(e) = error {
-                        self.toast(format!("{} {}: {e}", tr(Tr::Error), cleanup::name_of(id)), ToastKind::Error);
+                        self.toast(
+                            format!("{} {}: {e}", tr(Tr::Error), cleanup::name_of(id)),
+                            ToastKind::Error,
+                        );
                     }
                 }
                 CleanupMsg::CleanStarted(ids) => {
@@ -808,14 +880,25 @@ impl App {
                         }
                     }
                 }
-                CleanupMsg::CleanProgress { id, files, bytes, skipped } => {
+                CleanupMsg::CleanProgress {
+                    id,
+                    files,
+                    bytes,
+                    skipped,
+                } => {
                     if let Some(c) = self.cu.cats.iter_mut().find(|c| c.def.id == id) {
                         c.live_files = files;
                         c.live_bytes = bytes;
                         c.live_skipped = skipped;
                     }
                 }
-                CleanupMsg::CleanDone { id, files, bytes, skipped, error } => {
+                CleanupMsg::CleanDone {
+                    id,
+                    files,
+                    bytes,
+                    skipped,
+                    error,
+                } => {
                     if let Some(c) = self.cu.cats.iter_mut().find(|c| c.def.id == id) {
                         c.status = CatStatus::Ready;
                         c.files = files;
@@ -827,7 +910,9 @@ impl App {
                     self.cu.session_bytes += bytes;
                     self.cu.session_skipped += skipped;
                     if let Some(e) = error {
-                        self.cu.session_errors.push(format!("{}: {e}", cleanup::name_of(id)));
+                        self.cu
+                            .session_errors
+                            .push(format!("{}: {e}", cleanup::name_of(id)));
                     }
                 }
                 CleanupMsg::AllDone => {
@@ -839,16 +924,30 @@ impl App {
                         let skipped = self.cu.session_skipped;
                         let errs = self.cu.session_errors.clone();
                         if bytes > 0 {
-                            let mut msg = format!("{} {} ({} {})", tr(Tr::CleanupComplete), format_bytes(bytes), files, tr(Tr::FilesDeleted));
+                            let mut msg = format!(
+                                "{} {} ({} {})",
+                                tr(Tr::CleanupComplete),
+                                format_bytes(bytes),
+                                files,
+                                tr(Tr::FilesDeleted)
+                            );
                             if skipped > 0 {
                                 msg.push_str(&format!(" · {skipped} {}", tr(Tr::CategorySkipped)));
                             }
                             self.toast(msg, ToastKind::Success);
                         } else if !errs.is_empty() {
-                            self.toast(format!("{} {}", tr(Tr::CleanupErrors), errs[0]), ToastKind::Error);
+                            self.toast(
+                                format!("{} {}", tr(Tr::CleanupErrors), errs[0]),
+                                ToastKind::Error,
+                            );
                         } else if skipped > 0 {
                             self.toast(
-                                format!("{}. {} {}", tr(Tr::CleanupNothing), skipped, tr(Tr::CleanupNote)),
+                                format!(
+                                    "{}. {} {}",
+                                    tr(Tr::CleanupNothing),
+                                    skipped,
+                                    tr(Tr::CleanupNote)
+                                ),
                                 ToastKind::Warn,
                             );
                         } else {
@@ -891,7 +990,13 @@ impl App {
         self.net_rx.is_some() || self.net_busy.is_some()
     }
 
-    pub fn apply_dns_to(&mut self, if_index: u32, servers: Option<Vec<String>>, adapter_name: String, ctx: &Context) {
+    pub fn apply_dns_to(
+        &mut self,
+        if_index: u32,
+        servers: Option<Vec<String>>,
+        adapter_name: String,
+        ctx: &Context,
+    ) {
         if !self.is_admin {
             self.toast(tr(Tr::AdminBannerNetwork), ToastKind::Warn);
             return;
@@ -908,7 +1013,9 @@ impl App {
         self.net_busy = Some(label);
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let refs: Option<Vec<&str>> = servers.as_ref().map(|v| v.iter().map(|s| s.as_str()).collect());
+            let refs: Option<Vec<&str>> = servers
+                .as_ref()
+                .map(|v| v.iter().map(|s| s.as_str()).collect());
             let result = netops::apply_dns(if_index, refs.as_deref());
             let adapters = if result.is_ok() {
                 Some(netops::list_adapters().unwrap_or_default())
@@ -956,7 +1063,10 @@ impl App {
                                 }
                                 Err(e) => {
                                     self.adapters_loaded = true;
-                                    self.toast(format!("{} {}", tr(Tr::Error), e), ToastKind::Error);
+                                    self.toast(
+                                        format!("{} {}", tr(Tr::Error), e),
+                                        ToastKind::Error,
+                                    );
                                 }
                             }
                         }
@@ -1032,7 +1142,13 @@ impl App {
         match win::recycle_bin_info() {
             Ok((bytes, items)) if items > 0 => match win::empty_recycle_bin() {
                 Ok(_) => self.toast(
-                    format!("{} {} ({} {})", tr(Tr::ActionEmptyBin), format_bytes(bytes), items, tr(Tr::FilesDeleted)),
+                    format!(
+                        "{} {} ({} {})",
+                        tr(Tr::ActionEmptyBin),
+                        format_bytes(bytes),
+                        items,
+                        tr(Tr::FilesDeleted)
+                    ),
                     ToastKind::Success,
                 ),
                 Err(e) => self.toast(e, ToastKind::Error),
@@ -1049,21 +1165,26 @@ impl App {
                     self.ram_rx = None;
                     self.monitor.refresh_memory_only();
                     if trimmed == 0 {
-                        self.toast(
-                            tr(Tr::AdminNeeded),
-                            ToastKind::Warn,
-                        );
+                        self.toast(tr(Tr::AdminNeeded), ToastKind::Warn);
                     } else if freed > 5 * 1024 * 1024 {
                         self.toast(
                             format!(
                                 "{} {} · {} {}.",
-                                tr(Tr::ActionFreeRam), format_bytes(freed), trimmed, tr(Tr::FilesDeleted)
+                                tr(Tr::ActionFreeRam),
+                                format_bytes(freed),
+                                trimmed,
+                                tr(Tr::FilesDeleted)
                             ),
                             ToastKind::Success,
                         );
                     } else {
                         self.toast(
-                            format!("{} {} {}", tr(Tr::ActionFreeRam), trimmed, tr(Tr::FilesDeleted)),
+                            format!(
+                                "{} {} {}",
+                                tr(Tr::ActionFreeRam),
+                                trimmed,
+                                tr(Tr::FilesDeleted)
+                            ),
                             ToastKind::Info,
                         );
                     }
@@ -1085,7 +1206,10 @@ impl App {
         self.p = Palette::new(idx);
         theme::apply_style(ctx, &self.p);
         let _ = self.settings.save();
-        self.toast(format!("Color de acento: {}", ACCENTS[idx].name), ToastKind::Info);
+        self.toast(
+            format!("Color de acento: {}", ACCENTS[idx].name),
+            ToastKind::Info,
+        );
     }
 
     pub fn set_refresh_secs(&mut self, secs: u64) {
@@ -1097,7 +1221,10 @@ impl App {
         if win::relaunch_as_admin() {
             ctx.send_viewport_cmd(ViewportCommand::Close);
         } else {
-            self.toast("No se pudo solicitar la elevación (UAC cancelado).", ToastKind::Warn);
+            self.toast(
+                "No se pudo solicitar la elevación (UAC cancelado).",
+                ToastKind::Warn,
+            );
         }
     }
 
@@ -1120,12 +1247,24 @@ impl App {
             paint_icon(&painter, rect.shrink(9.0), Icon::Pulse, p.on_accent, 1.55);
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
-                ui.label(RichText::new("Pulse").font(font_display(21.0)).color(p.text));
-                ui.label(RichText::new("OPTIMIZER").font(font_semi(9.5)).color(p.muted));
+                ui.label(
+                    RichText::new("Pulse")
+                        .font(font_display(21.0))
+                        .color(p.text),
+                );
+                ui.label(
+                    RichText::new("OPTIMIZER")
+                        .font(font_semi(9.5))
+                        .color(p.muted),
+                );
             });
         });
         ui.add_space(24.0);
-        ui.label(RichText::new(tr(Tr::NavDashboard)).font(font_semi(10.5)).color(p.muted)); // Using Dashboard as "Menu" label
+        ui.label(
+            RichText::new(tr(Tr::NavDashboard))
+                .font(font_semi(10.5))
+                .color(p.muted),
+        ); // Using Dashboard as "Menu" label
         ui.add_space(8.0);
         ui.spacing_mut().item_spacing = vec2(0.0, 5.0);
 
@@ -1141,7 +1280,12 @@ impl App {
                 let cr = CornerRadius::same(11);
                 if selected {
                     painter.rect_filled(rect, cr, p.accent_soft);
-                    painter.rect_stroke(rect, cr, Stroke::new(1.0, with_alpha(p.accent, 60)), StrokeKind::Inside);
+                    painter.rect_stroke(
+                        rect,
+                        cr,
+                        Stroke::new(1.0, with_alpha(p.accent, 60)),
+                        StrokeKind::Inside,
+                    );
                     let bar = egui::Rect::from_min_size(
                         egui::pos2(rect.left() + 1.0, rect.center().y - 9.0),
                         vec2(3.0, 18.0),
@@ -1150,8 +1294,23 @@ impl App {
                 } else if hovered {
                     painter.rect_filled(rect, cr, p.card);
                 }
-                let irect = egui::Rect::from_center_size(egui::pos2(rect.left() + 27.0, rect.center().y), vec2(18.0, 18.0));
-                paint_icon(&painter, irect, ic, if selected { p.accent } else if hovered { p.text } else { p.text_2 }, 1.0);
+                let irect = egui::Rect::from_center_size(
+                    egui::pos2(rect.left() + 27.0, rect.center().y),
+                    vec2(18.0, 18.0),
+                );
+                paint_icon(
+                    &painter,
+                    irect,
+                    ic,
+                    if selected {
+                        p.accent
+                    } else if hovered {
+                        p.text
+                    } else {
+                        p.text_2
+                    },
+                    1.0,
+                );
                 let text_color = if selected {
                     p.text
                 } else if hovered {
@@ -1163,7 +1322,11 @@ impl App {
                     egui::pos2(rect.left() + 46.0, rect.center().y),
                     Align2::LEFT_CENTER,
                     tr(label_key),
-                    if selected { font_semi(14.0) } else { font_reg(14.0) },
+                    if selected {
+                        font_semi(14.0)
+                    } else {
+                        font_reg(14.0)
+                    },
                     text_color,
                 );
                 // Indicador de estado en Inicio (apps activas)
@@ -1182,7 +1345,13 @@ impl App {
                             vec2(20.0, 18.0),
                         );
                         painter.rect_filled(b, CornerRadius::same(9), with_alpha(p.accent, 36));
-                        painter.text(b.center(), Align2::CENTER_CENTER, active.to_string(), font_semi(10.5), p.accent);
+                        painter.text(
+                            b.center(),
+                            Align2::CENTER_CENTER,
+                            active.to_string(),
+                            font_semi(10.5),
+                            p.accent,
+                        );
                     }
                 }
             }
@@ -1220,19 +1389,38 @@ impl App {
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
                         ui.label(
-                            RichText::new(if self.is_admin { tr(Tr::StateEnabled) } else { tr(Tr::StateDisabled) })
-                                .font(font_semi(12.5))
-                                .color(p.text),
+                            RichText::new(if self.is_admin {
+                                tr(Tr::StateEnabled)
+                            } else {
+                                tr(Tr::StateDisabled)
+                            })
+                            .font(font_semi(12.5))
+                            .color(p.text),
                         );
                         ui.label(
-                            RichText::new(if self.is_admin { tr(Tr::AdminTip) } else { tr(Tr::AdminNeeded) })
-                                .font(font_reg(11.0))
-                                .color(if self.is_admin { p.text_2 } else { p.amber }),
+                            RichText::new(if self.is_admin {
+                                tr(Tr::AdminTip)
+                            } else {
+                                tr(Tr::AdminNeeded)
+                            })
+                            .font(font_reg(11.0))
+                            .color(if self.is_admin {
+                                p.text_2
+                            } else {
+                                p.amber
+                            }),
                         );
                     });
                 });
                 if !self.is_admin {
-                    let resp = widgets::button(ui, &p, tr(Tr::RelaunchAdmin), Some(Icon::Shield), BtnKind::Secondary, true);
+                    let resp = widgets::button(
+                        ui,
+                        &p,
+                        tr(Tr::RelaunchAdmin),
+                        Some(Icon::Shield),
+                        BtnKind::Secondary,
+                        true,
+                    );
                     if resp.on_hover_text(tr(Tr::AdminTip)).clicked() {
                         self.relaunch_admin(ctx);
                     }
@@ -1240,7 +1428,11 @@ impl App {
             });
         ui.add_space(8.0);
         ui.with_layout(Layout::top_down(Align::Center), |ui| {
-            ui.label(RichText::new(format!("{} v1.0.0", tr(Tr::AppName))).font(font_reg(10.5)).color(p.muted));
+            ui.label(
+                RichText::new(format!("{} v1.0.0", tr(Tr::AppName)))
+                    .font(font_reg(10.5))
+                    .color(p.muted),
+            );
         });
     }
 }
@@ -1275,7 +1467,12 @@ impl eframe::App for App {
         let sidebar = egui::Panel::left("pulse_sidebar")
             .exact_size(236.0)
             .resizable(false)
-            .frame(Frame::new().fill(p.sidebar).inner_margin(Margin { left: 16, right: 16, top: 20, bottom: 16 }))
+            .frame(Frame::new().fill(p.sidebar).inner_margin(Margin {
+                left: 16,
+                right: 16,
+                top: 20,
+                bottom: 16,
+            }))
             .show(ui, |ui| {
                 self.sidebar_ui(ui, &ctx);
             });
@@ -1289,27 +1486,30 @@ impl eframe::App for App {
             .frame(Frame::new().fill(p.bg))
             .show(ui, |ui| {
                 Frame::new()
-                    .inner_margin(Margin { left: 26, right: 26, top: 20, bottom: 16 })
-                    .show(ui, |ui| {
-                        match self.page {
-                            Page::Dashboard => self.page_dashboard(ui),
-                            Page::Cleanup => {
-                                if !self.cu.scan_started {
-                                    self.start_scan(&ctx);
-                                }
-                                self.page_cleanup(ui);
+                    .inner_margin(Margin {
+                        left: 26,
+                        right: 26,
+                        top: 20,
+                        bottom: 16,
+                    })
+                    .show(ui, |ui| match self.page {
+                        Page::Dashboard => self.page_dashboard(ui),
+                        Page::Cleanup => {
+                            if !self.cu.scan_started {
+                                self.start_scan(&ctx);
                             }
-                            Page::Optimize => self.page_optimize(ui),
-                            Page::Startup => {
-                                if !self.startup_loaded {
-                                    self.ensure_startup();
-                                }
-                                self.page_startup(ui);
-                            }
-                            Page::Processes => self.page_processes(ui),
-                            Page::Network => self.page_network(ui),
-                            Page::Settings => self.page_settings(ui),
+                            self.page_cleanup(ui);
                         }
+                        Page::Optimize => self.page_optimize(ui),
+                        Page::Startup => {
+                            if !self.startup_loaded {
+                                self.ensure_startup();
+                            }
+                            self.page_startup(ui);
+                        }
+                        Page::Processes => self.page_processes(ui),
+                        Page::Network => self.page_network(ui),
+                        Page::Settings => self.page_settings(ui),
                     });
             });
 
@@ -1324,7 +1524,13 @@ impl eframe::App for App {
 
 impl App {
     /// Cabecera de página con botones a la derecha.
-    pub(crate) fn header(&self, ui: &mut Ui, title: &str, subtitle: &str, right: impl FnOnce(&mut Ui)) {
+    pub(crate) fn header(
+        &self,
+        ui: &mut Ui,
+        title: &str,
+        subtitle: &str,
+        right: impl FnOnce(&mut Ui),
+    ) {
         widgets::page_header(ui, &self.p, title, subtitle, right);
         ui.add_space(16.0);
     }
@@ -1346,7 +1552,11 @@ impl App {
                             .wrap(),
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.label(RichText::new(if self.is_admin { "ADMIN" } else { "" }).font(font_semi(10.0)).color(p.muted));
+                        ui.label(
+                            RichText::new(if self.is_admin { "ADMIN" } else { "" })
+                                .font(font_semi(10.0))
+                                .color(p.muted),
+                        );
                     });
                 });
             });
@@ -1360,7 +1570,10 @@ pub fn backup_date(ts: u64) -> String {
 
 /// Texto del menú para una página.
 pub fn page_title(page: Page) -> &'static str {
-    NAV.iter().find(|(p, _, _)| *p == page).map(|(_, l, _)| tr(*l)).unwrap_or("")
+    NAV.iter()
+        .find(|(p, _, _)| *p == page)
+        .map(|(_, l, _)| tr(*l))
+        .unwrap_or("")
 }
 
 #[allow(dead_code)]

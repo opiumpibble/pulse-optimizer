@@ -38,11 +38,19 @@ extern "system" {
 
 #[link(name = "dwmapi")]
 extern "system" {
-    fn DwmSetWindowAttribute(hwnd: *mut c_void, attribute: u32, value: *const c_void, size: u32) -> i32;
+    fn DwmSetWindowAttribute(
+        hwnd: *mut c_void,
+        attribute: u32,
+        value: *const c_void,
+        size: u32,
+    ) -> i32;
 }
 
 fn wide(s: &str) -> Vec<u16> {
-    OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
+    OsStr::new(s)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect()
 }
 
 /// ¿El proceso actual tiene privilegios de administrador?
@@ -59,7 +67,10 @@ pub fn recycle_bin_info() -> Result<(u64, u64), String> {
     };
     let hr = unsafe { SHQueryRecycleBinW(std::ptr::null(), &mut info) };
     if hr < 0 {
-        return Err(format!("No se pudo consultar la papelera (código 0x{:08X})", hr as u32));
+        return Err(format!(
+            "No se pudo consultar la papelera (código 0x{:08X})",
+            hr as u32
+        ));
     }
     Ok((info.size.max(0) as u64, info.num_items.max(0) as u64))
 }
@@ -79,7 +90,10 @@ pub fn empty_recycle_bin() -> Result<(), String> {
     if hr >= 0 {
         Ok(())
     } else {
-        Err(format!("No se pudo vaciar la papelera (código 0x{:08X})", hr as u32))
+        Err(format!(
+            "No se pudo vaciar la papelera (código 0x{:08X})",
+            hr as u32
+        ))
     }
 }
 
@@ -157,7 +171,11 @@ pub fn relaunch_as_admin() -> bool {
             std::ptr::null_mut(),
             verb.as_ptr(),
             file.as_ptr(),
-            if params.is_empty() { std::ptr::null() } else { params_w.as_ptr() },
+            if params.is_empty() {
+                std::ptr::null()
+            } else {
+                params_w.as_ptr()
+            },
             std::ptr::null(),
             1, // SW_SHOWNORMAL
         )
@@ -199,8 +217,16 @@ fn base64(data: &[u8]) -> String {
         let n = (b0 << 16) | (b1 << 8) | b2;
         out.push(TABLE[((n >> 18) & 63) as usize] as char);
         out.push(TABLE[((n >> 12) & 63) as usize] as char);
-        out.push(if chunk.len() > 1 { TABLE[((n >> 6) & 63) as usize] as char } else { '=' });
-        out.push(if chunk.len() > 2 { TABLE[(n & 63) as usize] as char } else { '=' });
+        out.push(if chunk.len() > 1 {
+            TABLE[((n >> 6) & 63) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[(n & 63) as usize] as char
+        } else {
+            '='
+        });
     }
     out
 }
@@ -231,7 +257,13 @@ pub fn run_powershell(script: &str) -> Result<String, String> {
         Ok(stdout)
     } else {
         let msg = if !stderr.is_empty() { stderr } else { stdout };
-        Err(msg.lines().find(|l| !l.trim().is_empty()).unwrap_or("Error desconocido").chars().take(240).collect())
+        Err(msg
+            .lines()
+            .find(|l| !l.trim().is_empty())
+            .unwrap_or("Error desconocido")
+            .chars()
+            .take(240)
+            .collect())
     }
 }
 
@@ -249,7 +281,10 @@ pub fn extract_guids(text: &str) -> Vec<String> {
                 b.is_ascii_hexdigit()
             }
         });
-        if ok && (i == 0 || !bytes[i - 1].is_ascii_alphanumeric()) && (i + 36 == bytes.len() || !bytes[i + 36].is_ascii_alphanumeric()) {
+        if ok
+            && (i == 0 || !bytes[i - 1].is_ascii_alphanumeric())
+            && (i + 36 == bytes.len() || !bytes[i + 36].is_ascii_alphanumeric())
+        {
             let candidate: String = slice.iter().map(|&b| b as char).collect();
             out.push(candidate.to_ascii_lowercase());
             i += 36;

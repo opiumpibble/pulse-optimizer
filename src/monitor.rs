@@ -137,7 +137,13 @@ impl Monitor {
         self.cpu_brand = brand;
         self.cores_logical = self.sys.cpus().len();
         self.cores_physical = System::physical_core_count().unwrap_or(self.cores_logical);
-        self.cpu_freq_mhz = self.sys.cpus().iter().map(|c| c.frequency()).max().unwrap_or(0);
+        self.cpu_freq_mhz = self
+            .sys
+            .cpus()
+            .iter()
+            .map(|c| c.frequency())
+            .max()
+            .unwrap_or(0);
         self.host_name = System::host_name().unwrap_or_else(|_| "Este equipo".to_string());
         self.os_name = System::long_os_version()
             .or_else(|_| System::name())
@@ -179,8 +185,19 @@ impl Monitor {
     fn apply_snapshot(&mut self, dt: f32, push_history: bool) {
         // CPU
         self.cpu_usage = self.sys.global_cpu_usage().clamp(0.0, 100.0);
-        self.per_core = self.sys.cpus().iter().map(|c| c.usage().clamp(0.0, 100.0)).collect();
-        let freq = self.sys.cpus().iter().map(|c| c.frequency()).max().unwrap_or(0);
+        self.per_core = self
+            .sys
+            .cpus()
+            .iter()
+            .map(|c| c.usage().clamp(0.0, 100.0))
+            .collect();
+        let freq = self
+            .sys
+            .cpus()
+            .iter()
+            .map(|c| c.frequency())
+            .max()
+            .unwrap_or(0);
         if freq > 0 {
             self.cpu_freq_mhz = freq;
         }
@@ -199,8 +216,15 @@ impl Monitor {
                 let model = gpu.model().unwrap_or("").trim().to_string();
                 let vendor = gpu.vendor().unwrap_or("").trim().to_string();
                 let name = if model.is_empty() {
-                    if vendor.is_empty() { "GPU".to_string() } else { vendor }
-                } else if !vendor.is_empty() && !model.to_lowercase().contains(&vendor.to_lowercase()) && vendor.len() > 3 {
+                    if vendor.is_empty() {
+                        "GPU".to_string()
+                    } else {
+                        vendor
+                    }
+                } else if !vendor.is_empty()
+                    && !model.to_lowercase().contains(&vendor.to_lowercase())
+                    && vendor.len() > 3
+                {
                     format!("{model}")
                 } else {
                     model
@@ -265,15 +289,27 @@ impl Monitor {
                 name: p.name().to_string_lossy().to_string(),
                 cpu: p.cpu_usage().max(0.0),
                 mem: p.memory(),
-                exe: p.exe().map(|e| e.to_string_lossy().to_string()).unwrap_or_default(),
+                exe: p
+                    .exe()
+                    .map(|e| e.to_string_lossy().to_string())
+                    .unwrap_or_default(),
             });
         }
-        procs.sort_by(|a, b| b.cpu.partial_cmp(&a.cpu).unwrap_or(std::cmp::Ordering::Equal).then_with(|| b.mem.cmp(&a.mem)));
+        procs.sort_by(|a, b| {
+            b.cpu
+                .partial_cmp(&a.cpu)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| b.mem.cmp(&a.mem))
+        });
         self.processes = procs;
 
         self.uptime = System::uptime().unwrap_or(0);
 
-        let ram_pct = if self.ram_total > 0 { self.ram_used as f32 / self.ram_total as f32 * 100.0 } else { 0.0 };
+        let ram_pct = if self.ram_total > 0 {
+            self.ram_used as f32 / self.ram_total as f32 * 100.0
+        } else {
+            0.0
+        };
         let gpu_pct = self.gpu.as_ref().and_then(|g| g.usage).unwrap_or(0.0);
         if push_history {
             if self.samples.len() >= HISTORY_LEN {
@@ -298,7 +334,11 @@ impl Monitor {
     }
 
     pub fn ram_percent(&self) -> f32 {
-        if self.ram_total > 0 { self.ram_used as f32 / self.ram_total as f32 * 100.0 } else { 0.0 }
+        if self.ram_total > 0 {
+            self.ram_used as f32 / self.ram_total as f32 * 100.0
+        } else {
+            0.0
+        }
     }
 
     pub fn system_drive(&self) -> Option<&DriveInfo> {

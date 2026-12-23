@@ -4,7 +4,8 @@
 use std::sync::OnceLock;
 
 use crate::backup::{
-    delete_reg_value, enum_subkeys, read_raw, restore_snapshot, write_reg, BackupStore, Hive, RawVal, RegData,
+    delete_reg_value, enum_subkeys, read_raw, restore_snapshot, write_reg, BackupStore, Hive,
+    RawVal, RegData,
 };
 use crate::win;
 
@@ -17,7 +18,12 @@ pub enum Category {
 }
 
 impl Category {
-    pub const ALL: [Category; 4] = [Category::Gaming, Category::Privacy, Category::Interface, Category::Network];
+    pub const ALL: [Category; 4] = [
+        Category::Gaming,
+        Category::Privacy,
+        Category::Interface,
+        Category::Network,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -125,8 +131,20 @@ fn build_tweaks() -> Vec<Tweak> {
         admin: false,
         kind: TweakKind::Static,
         changes: vec![
-            dw(Hive::Hkcu, r"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1, 0),
-            dw(Hive::Hkcu, r"Software\Microsoft\GameBar", "AllowAutoGameMode", 1, 0),
+            dw(
+                Hive::Hkcu,
+                r"Software\Microsoft\GameBar",
+                "AutoGameModeEnabled",
+                1,
+                0,
+            ),
+            dw(
+                Hive::Hkcu,
+                r"Software\Microsoft\GameBar",
+                "AllowAutoGameMode",
+                1,
+                0,
+            ),
         ],
     });
 
@@ -134,15 +152,29 @@ fn build_tweaks() -> Vec<Tweak> {
         id: "mouse_accel",
         name: "Disable Mouse Acceleration",
         desc: "More precise and consistent aim in FPS games. Does not modify sensitivity.",
-        note: Some("If a game doesn't respect it, disable it in the game's options or restart the game."),
+        note: Some(
+            "If a game doesn't respect it, disable it in the game's options or restart the game.",
+        ),
         category: Category::Gaming,
         risk: Risk::Low,
         admin: false,
         kind: TweakKind::Static,
         changes: vec![
             sz(Hive::Hkcu, r"Control Panel\Mouse", "MouseSpeed", "0", "1"),
-            sz(Hive::Hkcu, r"Control Panel\Mouse", "MouseThreshold1", "0", "6"),
-            sz(Hive::Hkcu, r"Control Panel\Mouse", "MouseThreshold2", "0", "10"),
+            sz(
+                Hive::Hkcu,
+                r"Control Panel\Mouse",
+                "MouseThreshold1",
+                "0",
+                "6",
+            ),
+            sz(
+                Hive::Hkcu,
+                r"Control Panel\Mouse",
+                "MouseThreshold2",
+                "0",
+                "10",
+            ),
         ],
     });
 
@@ -150,7 +182,9 @@ fn build_tweaks() -> Vec<Tweak> {
         id: "gpu_scheduling",
         name: "Hardware-Accelerated GPU Scheduling (HAGS)",
         desc: "Enables hardware-accelerated GPU scheduling in Windows 10/11.",
-        note: Some("Requires reboot. Results depend on your GPU; if performance worsens, disable it."),
+        note: Some(
+            "Requires reboot. Results depend on your GPU; if performance worsens, disable it.",
+        ),
         category: Category::Gaming,
         risk: Risk::Medium,
         admin: true,
@@ -167,7 +201,8 @@ fn build_tweaks() -> Vec<Tweak> {
     tweaks.push(Tweak {
         id: "priority_sep",
         name: "Foreground CPU Priority Boost",
-        desc: "Gives more CPU time to the active application (game or program) vs background tasks.",
+        desc:
+            "Gives more CPU time to the active application (game or program) vs background tasks.",
         note: Some("Requires reboot. Classic Windows scheduling tweak."),
         category: Category::Gaming,
         risk: Risk::Medium,
@@ -211,7 +246,13 @@ fn build_tweaks() -> Vec<Tweak> {
         admin: false,
         kind: TweakKind::Static,
         changes: vec![
-            dw(Hive::Hkcu, r"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 0, 1),
+            dw(
+                Hive::Hkcu,
+                r"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo",
+                "Enabled",
+                0,
+                1,
+            ),
             dw(
                 Hive::Hkcu,
                 r"Software\Microsoft\Windows\CurrentVersion\Privacy",
@@ -256,8 +297,20 @@ fn build_tweaks() -> Vec<Tweak> {
         admin: false,
         kind: TweakKind::Static,
         changes: vec![
-            dw(Hive::Hkcu, r"Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 0, 1),
-            dw(Hive::Hkcu, r"Software\Microsoft\Windows\CurrentVersion\Search", "CortanaConsent", 0, 1),
+            dw(
+                Hive::Hkcu,
+                r"Software\Microsoft\Windows\CurrentVersion\Search",
+                "BingSearchEnabled",
+                0,
+                1,
+            ),
+            dw(
+                Hive::Hkcu,
+                r"Software\Microsoft\Windows\CurrentVersion\Search",
+                "CortanaConsent",
+                0,
+                1,
+            ),
         ],
     });
 
@@ -291,7 +344,13 @@ fn build_tweaks() -> Vec<Tweak> {
         kind: TweakKind::Static,
         changes: vec![
             sz(Hive::Hkcu, CP_DESKTOP, "MenuShowDelay", "0", "400"),
-            sz(Hive::Hkcu, r"Control Panel\Desktop\WindowMetrics", "MinAnimate", "0", "1"),
+            sz(
+                Hive::Hkcu,
+                r"Control Panel\Desktop\WindowMetrics",
+                "MinAnimate",
+                "0",
+                "1",
+            ),
             dw(Hive::Hkcu, ADVANCED, "TaskbarAnimations", 0, 1),
         ],
     });
@@ -369,7 +428,11 @@ fn tcp_changes() -> Vec<Change> {
         if !relevant {
             continue;
         }
-        for (name, value) in [("TcpAckFrequency", 1u32), ("TCPNoDelay", 1u32), ("TcpDelAckTicks", 0u32)] {
+        for (name, value) in [
+            ("TcpAckFrequency", 1u32),
+            ("TCPNoDelay", 1u32),
+            ("TcpDelAckTicks", 0u32),
+        ] {
             out.push(Change {
                 hive: Hive::Hklm,
                 path: path.clone(),
@@ -420,7 +483,11 @@ pub fn status(t: &Tweak) -> TweakStatus {
     let mut applied = 0usize;
     for ch in &changes {
         let current = read_raw(ch.hive, &ch.path, &ch.name);
-        if current.as_ref().map(|raw| ch.apply.matches(raw)).unwrap_or(false) {
+        if current
+            .as_ref()
+            .map(|raw| ch.apply.matches(raw))
+            .unwrap_or(false)
+        {
             applied += 1;
         }
     }
@@ -472,7 +539,9 @@ pub fn apply_tweak(id: &str, backup: &mut BackupStore) -> Result<usize, String> 
                     let _ = restore_snapshot(dch.hive, &dch.path, &dch.name, dorig.as_ref());
                 }
                 // Remove new backups for values that didn't end up changing.
-                backup.entries.retain(|entry| !added_keys.contains(&entry.key));
+                backup
+                    .entries
+                    .retain(|entry| !added_keys.contains(&entry.key));
                 let _ = backup.save();
                 let hint = if t.admin && !win::is_admin() {
                     " Run Pulse as administrator."
@@ -525,7 +594,11 @@ pub fn revert_tweak(id: &str, backup: &mut BackupStore) -> Result<usize, String>
         }
     }
     if !errors.is_empty() {
-        return Err(format!("No se pudo revertir todo «{}»: {}", t.name, errors.join("; ")));
+        return Err(format!(
+            "No se pudo revertir todo «{}»: {}",
+            t.name,
+            errors.join("; ")
+        ));
     }
     Ok(restored)
 }
@@ -558,7 +631,12 @@ pub const PROFILES: [Profile; 3] = [
         id: "light",
         name: "Light System Profile",
         desc: "Fewer animations, no transparency, faster boot, no reopening apps.",
-        tweak_ids: &["ui_animations", "transparency", "startup_delay", "restart_apps"],
+        tweak_ids: &[
+            "ui_animations",
+            "transparency",
+            "startup_delay",
+            "restart_apps",
+        ],
     },
 ];
 

@@ -10,9 +10,12 @@ use crate::win;
 const RUN_USER: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_MACHINE: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_MACHINE_32: &str = r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
-const APPROVED_RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-const APPROVED_RUN32: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32";
-const APPROVED_FOLDER: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
+const APPROVED_RUN: &str =
+    r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+const APPROVED_RUN32: &str =
+    r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32";
+const APPROVED_FOLDER: &str =
+    r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
 
 #[derive(Clone, Debug)]
 pub struct StartupEntry {
@@ -81,7 +84,9 @@ fn collect_folder_entries(
     source: &'static str,
     requires_admin: bool,
 ) {
-    let Ok(entries) = std::fs::read_dir(&dir) else { return };
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return;
+    };
     for entry in entries.flatten() {
         let path = entry.path();
         if !path.is_file() {
@@ -118,9 +123,30 @@ fn pretty_name(file_name: &str) -> String {
 pub fn load_entries() -> Vec<StartupEntry> {
     let mut entries: Vec<StartupEntry> = Vec::new();
 
-    collect_run_entries(&mut entries, Hive::Hkcu, RUN_USER, APPROVED_RUN, "Registry · User", false);
-    collect_run_entries(&mut entries, Hive::Hklm, RUN_MACHINE, APPROVED_RUN, "Registry · System", true);
-    collect_run_entries(&mut entries, Hive::Hklm, RUN_MACHINE_32, APPROVED_RUN32, "Registry · System (32-bit)", true);
+    collect_run_entries(
+        &mut entries,
+        Hive::Hkcu,
+        RUN_USER,
+        APPROVED_RUN,
+        "Registry · User",
+        false,
+    );
+    collect_run_entries(
+        &mut entries,
+        Hive::Hklm,
+        RUN_MACHINE,
+        APPROVED_RUN,
+        "Registry · System",
+        true,
+    );
+    collect_run_entries(
+        &mut entries,
+        Hive::Hklm,
+        RUN_MACHINE_32,
+        APPROVED_RUN32,
+        "Registry · System (32-bit)",
+        true,
+    );
 
     let user_startup = app_data_roaming()
         .join("Microsoft")
@@ -128,7 +154,13 @@ pub fn load_entries() -> Vec<StartupEntry> {
         .join("Start Menu")
         .join("Programs")
         .join("Startup");
-    collect_folder_entries(&mut entries, user_startup, Hive::Hkcu, "Startup Folder · User", false);
+    collect_folder_entries(
+        &mut entries,
+        user_startup,
+        Hive::Hkcu,
+        "Startup Folder · User",
+        false,
+    );
 
     let common_startup = program_data()
         .join("Microsoft")
@@ -136,7 +168,13 @@ pub fn load_entries() -> Vec<StartupEntry> {
         .join("Start Menu")
         .join("Programs")
         .join("Startup");
-    collect_folder_entries(&mut entries, common_startup, Hive::Hklm, "Startup Folder · System", true);
+    collect_folder_entries(
+        &mut entries,
+        common_startup,
+        Hive::Hklm,
+        "Startup Folder · System",
+        true,
+    );
 
     entries.sort_by(|a, b| {
         b.enabled

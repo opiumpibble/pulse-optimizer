@@ -23,7 +23,10 @@ mod win;
 
 fn main() -> eframe::Result {
     let args: Vec<String> = std::env::args().collect();
-    if args.iter().any(|a| a == "--diagnostico" || a == "--diagnostic") {
+    if args
+        .iter()
+        .any(|a| a == "--diagnostico" || a == "--diagnostic")
+    {
         run_diagnostics();
         return Ok(());
     }
@@ -45,7 +48,9 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Pulse Optimizer",
         options,
-        Box::new(move |cc| Ok(Box::new(ui::App::new(cc, settings, initial_page)) as Box<dyn eframe::App>)),
+        Box::new(move |cc| {
+            Ok(Box::new(ui::App::new(cc, settings, initial_page)) as Box<dyn eframe::App>)
+        }),
     )
 }
 
@@ -91,7 +96,11 @@ fn run_diagnostics() {
     );
     println!(
         "CPU: {} | {} threads / {} physical | {} MHz | usage {:.1}%",
-        monitor.cpu_brand, monitor.cores_logical, monitor.cores_physical, monitor.cpu_freq_mhz, monitor.cpu_usage
+        monitor.cpu_brand,
+        monitor.cores_logical,
+        monitor.cores_physical,
+        monitor.cpu_freq_mhz,
+        monitor.cpu_usage
     );
     println!(
         "RAM: {} used of {} ({}%) · available {} · swap {} / {}",
@@ -112,7 +121,11 @@ fn run_diagnostics() {
     for d in &monitor.drives {
         println!(
             "Drive: {} ({}) {} | {} free of {}",
-            d.mount, d.fs, d.name, format::format_bytes(d.free), format::format_bytes(d.total)
+            d.mount,
+            d.fs,
+            d.name,
+            format::format_bytes(d.free),
+            format::format_bytes(d.total)
         );
     }
     println!(
@@ -122,7 +135,14 @@ fn run_diagnostics() {
         monitor.processes.len()
     );
     for (i, p) in monitor.processes.iter().take(5).enumerate() {
-        println!("  #{} {} (PID {}) CPU {:.1}% · {}", i + 1, p.name, p.pid, p.cpu, format::format_bytes(p.mem));
+        println!(
+            "  #{} {} (PID {}) CPU {:.1}% · {}",
+            i + 1,
+            p.name,
+            p.pid,
+            p.cpu,
+            format::format_bytes(p.mem)
+        );
     }
 
     let (plan, kind) = power::active_plan();

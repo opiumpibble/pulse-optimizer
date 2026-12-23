@@ -120,19 +120,25 @@ fn browser_cache_dirs() -> Vec<PathBuf> {
     let chromium_roots = [
         local.join("Microsoft").join("Edge").join("User Data"),
         local.join("Google").join("Chrome").join("User Data"),
-        local.join("BraveSoftware").join("Brave-Browser").join("User Data"),
+        local
+            .join("BraveSoftware")
+            .join("Brave-Browser")
+            .join("User Data"),
         local.join("Vivaldi").join("User Data"),
         local.join("Yandex").join("YandexBrowser").join("User Data"),
     ];
     for root in chromium_roots {
-        let Ok(entries) = std::fs::read_dir(&root) else { continue };
+        let Ok(entries) = std::fs::read_dir(&root) else {
+            continue;
+        };
         for entry in entries.flatten() {
             let profile = entry.path();
             if !profile.is_dir() {
                 continue;
             }
             let pname = entry.file_name().to_string_lossy().to_string();
-            let is_profile = pname == "Default" || pname.starts_with("Profile ") || pname == "Guest Profile";
+            let is_profile =
+                pname == "Default" || pname.starts_with("Profile ") || pname == "Guest Profile";
             if !is_profile {
                 continue;
             }
@@ -216,10 +222,16 @@ fn dirs_for(id: CleanupId) -> (Vec<PathBuf>, Filter) {
                 Filter::All,
             )
         }
-        CleanupId::Prefetch => (existing_dirs(vec![windows_dir().join("Prefetch")]), Filter::Ext("pf")),
+        CleanupId::Prefetch => (
+            existing_dirs(vec![windows_dir().join("Prefetch")]),
+            Filter::Ext("pf"),
+        ),
         CleanupId::RecycleBin => (Vec::new(), Filter::All),
         CleanupId::ErrorReports => {
-            let local_wer = local_app_data().join("Microsoft").join("Windows").join("WER");
+            let local_wer = local_app_data()
+                .join("Microsoft")
+                .join("Windows")
+                .join("WER");
             let prog_wer = program_data().join("Microsoft").join("Windows").join("WER");
             let win = windows_dir();
             // Todas las carpetas usan el mismo filtro (todos los archivos); Minidump se filtra aparte.
@@ -244,10 +256,14 @@ fn walk_files(dir: &Path, filter: &Filter, depth: u32, f: &mut dyn FnMut(&Path, 
     if depth > 28 {
         return;
     }
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
     for entry in entries.flatten() {
         let path = entry.path();
-        let Ok(meta) = std::fs::symlink_metadata(&path) else { continue };
+        let Ok(meta) = std::fs::symlink_metadata(&path) else {
+            continue;
+        };
         #[cfg(windows)]
         {
             use std::os::windows::fs::MetadataExt;
@@ -380,18 +396,19 @@ pub fn clean(id: CleanupId, progress: &mut dyn FnMut(u64, u64, u64)) -> CleanRes
     let mut bytes = 0u64;
     let mut skipped = 0u64;
     let mut last_emit = Instant::now();
-    let mut handle_file = |path: &Path, len: u64, files: &mut u64, bytes: &mut u64, skipped: &mut u64| {
-        if remove_file_force(path) {
-            *files += 1;
-            *bytes += len;
-        } else {
-            *skipped += 1;
-        }
-        if last_emit.elapsed() >= Duration::from_millis(90) {
-            progress(*files, *bytes, *skipped);
-            last_emit = Instant::now();
-        }
-    };
+    let mut handle_file =
+        |path: &Path, len: u64, files: &mut u64, bytes: &mut u64, skipped: &mut u64| {
+            if remove_file_force(path) {
+                *files += 1;
+                *bytes += len;
+            } else {
+                *skipped += 1;
+            }
+            if last_emit.elapsed() >= Duration::from_millis(90) {
+                progress(*files, *bytes, *skipped);
+                last_emit = Instant::now();
+            }
+        };
 
     for dir in &dirs {
         walk_files(dir, &filter, 0, &mut |path, len| {
@@ -428,11 +445,31 @@ pub fn clean(id: CleanupId, progress: &mut dyn FnMut(u64, u64, u64)) -> CleanRes
 #[derive(Debug)]
 pub enum CleanupMsg {
     ScanStarted(CleanupId),
-    ScanProgress { id: CleanupId, files: u64, bytes: u64 },
-    ScanDone { id: CleanupId, files: u64, bytes: u64, error: Option<String> },
+    ScanProgress {
+        id: CleanupId,
+        files: u64,
+        bytes: u64,
+    },
+    ScanDone {
+        id: CleanupId,
+        files: u64,
+        bytes: u64,
+        error: Option<String>,
+    },
     CleanStarted(Vec<CleanupId>),
-    CleanProgress { id: CleanupId, files: u64, bytes: u64, skipped: u64 },
-    CleanDone { id: CleanupId, files: u64, bytes: u64, skipped: u64, error: Option<String> },
+    CleanProgress {
+        id: CleanupId,
+        files: u64,
+        bytes: u64,
+        skipped: u64,
+    },
+    CleanDone {
+        id: CleanupId,
+        files: u64,
+        bytes: u64,
+        skipped: u64,
+        error: Option<String>,
+    },
     AllDone,
 }
 
@@ -468,7 +505,12 @@ pub fn spawn_clean(ids: Vec<CleanupId>, tx: Sender<CleanupMsg>, ctx: egui::Conte
             let progress_tx = tx.clone();
             let progress_ctx = ctx.clone();
             let result = clean(id, &mut |files, bytes, skipped| {
-                let _ = progress_tx.send(CleanupMsg::CleanProgress { id, files, bytes, skipped });
+                let _ = progress_tx.send(CleanupMsg::CleanProgress {
+                    id,
+                    files,
+                    bytes,
+                    skipped,
+                });
                 progress_ctx.request_repaint();
             });
             let _ = tx.send(CleanupMsg::CleanDone {
