@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Pulse Optimizer - Windows System Optimizer" width="100%"/>
+  <img src="assets/banner.png" alt="Pulse Optimizer - Windows System Optimizer" width="100%"/>
 </p>
 
 # Pulse Optimizer
