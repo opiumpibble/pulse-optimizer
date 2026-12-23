@@ -321,6 +321,7 @@ pub enum Tr {
     AboutTitle,
     AboutDesc,
     VersionLabel,
+    EditionLabel,
     LibsLabel,
     LangLabel,
 
@@ -365,6 +366,16 @@ pub enum Tr {
     DnsFlushFailed,
     DnsApplyFailed,
     AdapterNotFound,
+
+    // Settings page
+    MonitorTitle,
+    MonitorSubtitle,
+    RefreshIntervalShort,
+    RefreshIntervalLong,
+    DataBackupsTitle,
+    AdminSectionTitle,
+    AdminSectionDesc,
+    RelaunchAdminBtn,
 
     // Win / System
     RecycleBinQueryFailed,
@@ -1236,38 +1247,12 @@ impl Translator {
         es.insert(Tr::MonitorDesc, "Frecuencia con la que se actualizan las estadísticas de Resumen, Procesos y las gráficas.");
         en.insert(Tr::RefreshEvery, "Every");
         es.insert(Tr::RefreshEvery, "Cada");
-        en.insert(Tr::DataFolder, "Data Folder");
-        es.insert(Tr::DataFolder, "Carpeta de datos");
-        en.insert(Tr::OpenDataFolder, "Open Folder");
-        es.insert(Tr::OpenDataFolder, "Abrir carpeta");
-        en.insert(Tr::DataBackups, "Backups");
-        es.insert(Tr::DataBackups, "Copias de seguridad");
-        en.insert(
-            Tr::BackupsCount,
-            "original values saved in backups.json · {} of {} tweaks active",
-        );
-        es.insert(
-            Tr::BackupsCount,
-            "valores originales guardados en backups.json · {} de {} optimizaciones activas",
-        );
-        en.insert(Tr::BackupsDesc, "Before modifying any Registry value, its original content is saved so it can be restored.");
-        es.insert(Tr::BackupsDesc, "Antes de modificar cualquier valor del Registro se guarda su contenido original para poder restaurarlo.");
-        en.insert(Tr::RestoreBackups, "Restore Backups");
-        es.insert(Tr::RestoreBackups, "Restaurar copias");
-        en.insert(Tr::RestoreBackupsConfirm, "This will restore all {} original values saved in backups.json. This undoes all Registry tweaks applied with Pulse. Missing values will be skipped.");
-        es.insert(Tr::RestoreBackupsConfirm, "Se restaurarán los {} valores originales guardados en backups.json. Esta acción deshace todas las optimizaciones del Registro aplicadas con Pulse. Los valores que ya no existan se omitirán.");
-        en.insert(Tr::AdminSection, "Administrator Permissions");
-        es.insert(Tr::AdminSection, "Permisos de administrador");
-        en.insert(Tr::AdminDesc, "Pulse is running in limited mode. System-wide tweaks (telemetry, HAGS, TCP, power plan, DNS, system startup programs) need administrator. Restarting as admin opens a new Pulse window.");
-        es.insert(Tr::AdminDesc, "Pulse está en modo limitado. Las optimizaciones que afectan a todo el equipo (telemetría, HAGS, TCP, plan de energía, DNS, programas de inicio del sistema) necesitan permisos de administrador. Al reiniciar como administrador se abrirá una nueva ventana de Pulse.");
-        en.insert(Tr::RelaunchAdmin, "Restart as Administrator");
-        es.insert(Tr::RelaunchAdmin, "Reiniciar como administrador");
-        en.insert(Tr::AboutTitle, "About");
-        es.insert(Tr::AboutTitle, "Acerca de");
-        en.insert(Tr::AboutDesc, "Pulse combines file cleanup, reversible Registry tweaks, startup management, real-time monitoring, process control, and DNS configuration in one window. No placebo features: every action modifies something real and can be reverted.");
-        es.insert(Tr::AboutDesc, "Pulse reúne limpieza de archivos, ajustes del Registro reversibles, gestión de programas de inicio, monitorización en tiempo real, control de procesos y configuración de DNS en una sola ventana. No incluye funciones de falso placebo: cada acción modifica algo real del sistema y puede revertirse.");
         en.insert(Tr::VersionLabel, "Version 1.0.0");
         es.insert(Tr::VersionLabel, "Versión 1.0.0");
+
+        en.insert(Tr::EditionLabel, "Windows 10 Optimizer · edition 1.0.0");
+        es.insert(Tr::EditionLabel, "Optimizador para Windows 10 · edición 1.0.0");
+
         en.insert(Tr::LibsLabel, "sysinfo · egui/eframe · winreg");
         es.insert(Tr::LibsLabel, "sysinfo · egui/eframe · winreg");
         en.insert(Tr::LangLabel, "Language");
@@ -1364,6 +1349,36 @@ impl Translator {
         es.insert(Tr::DarkTitlebarFailed, "No se pudo forzar la barra de título oscura.");
         en.insert(Tr::HiddenExecFailed, "Could not execute {}: {}");
         es.insert(Tr::HiddenExecFailed, "No se pudo ejecutar {}: {}");
+
+        // Settings page
+        en.insert(Tr::MonitorTitle, "Real-time Monitor");
+        es.insert(Tr::MonitorTitle, "Monitor en tiempo real");
+        en.insert(Tr::MonitorSubtitle, "How often the Dashboard, Processes, and charts refresh.");
+        es.insert(Tr::MonitorSubtitle, "Frecuencia con la que se actualizan las estadísticas de Resumen, Procesos y las gráficas.");
+        en.insert(Tr::RefreshIntervalShort, "A shorter interval gives smoother charts; a longer one uses less CPU.");
+        es.insert(Tr::RefreshIntervalShort, "Un intervalo menor da gráficas más fluidas; uno mayor consume menos CPU.");
+        en.insert(Tr::RefreshIntervalLong, "Every {} s");
+        es.insert(Tr::RefreshIntervalLong, "Cada {} s");
+        en.insert(Tr::DataBackupsTitle, "Data & Backups");
+        es.insert(Tr::DataBackupsTitle, "Datos y copias de seguridad");
+        en.insert(Tr::DataFolder, "Data folder");
+        es.insert(Tr::DataFolder, "Carpeta de datos");
+        en.insert(Tr::OpenDataFolder, "Open data folder");
+        es.insert(Tr::OpenDataFolder, "Abrir carpeta de datos");
+        en.insert(Tr::BackupsCount, "{} original values saved in backups.json · {} of {} active tweaks");
+        es.insert(Tr::BackupsCount, "{} valores originales guardados en backups.json · {} de {} optimizaciones activas");
+        en.insert(Tr::BackupsDesc, "Before modifying any Registry value, its original content is saved so it can be restored.");
+        es.insert(Tr::BackupsDesc, "Antes de modificar cualquier valor del Registro se guarda su contenido original para poder restaurarlo.");
+        en.insert(Tr::RestoreBackups, "Restore all backups");
+        es.insert(Tr::RestoreBackups, "Restaurar todas las copias");
+        en.insert(Tr::RestoreBackupsConfirm, "{} original values stored in backups.json will be restored. This action reverts all Registry tweaks applied with Pulse. Values that no longer exist will be skipped.");
+        es.insert(Tr::RestoreBackupsConfirm, "Se restaurarán los {} valores originales guardados en backups.json. Esta acción deshace todas las optimizaciones del Registro aplicadas con Pulse. Los valores que ya no existan se omitirán.");
+        en.insert(Tr::AdminSectionTitle, "Administrator Permissions");
+        es.insert(Tr::AdminSectionTitle, "Permisos de administrador");
+        en.insert(Tr::AdminSectionDesc, "Pulse is running in limited mode. System-wide tweaks (telemetry, HAGS, TCP, power plan, DNS, system startup apps) require administrator privileges. Restarting as administrator will open a new Pulse window.");
+        es.insert(Tr::AdminSectionDesc, "Pulse está en modo limitado. Las optimizaciones que afectan a todo el equipo (telemetría, HAGS, TCP, plan de energía, DNS, programas de inicio del sistema) necesitan permisos de administrador. Al reiniciar como administrador se abrirá una nueva ventana de Pulse.");
+        en.insert(Tr::RelaunchAdminBtn, "Restart as Administrator");
+        es.insert(Tr::RelaunchAdminBtn, "Reiniciar como administrador");
 
         // Power
         en.insert(Tr::PowerPlanUltimate, "Ultimate Performance");

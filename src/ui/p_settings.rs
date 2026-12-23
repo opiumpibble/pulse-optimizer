@@ -118,10 +118,10 @@ impl App {
                 // Monitor
                 // ---------------------------------------------------------------
                 widgets::card_frame(&p).show(ui, |ui| {
-                    widgets::card_title(ui, &p, "Monitor en tiempo real", Some(Icon::Clock), p.cyan);
+                    widgets::card_title(ui, &p, tr(Tr::MonitorTitle), Some(Icon::Clock), p.cyan);
                     ui.add_space(2.0);
                     ui.label(
-                        egui::RichText::new("Frecuencia con la que se actualizan las estadísticas de Resumen, Procesos y las gráficas.")
+                        egui::RichText::new(tr(Tr::MonitorSubtitle))
                             .font(font_reg(12.0))
                             .color(p.text_2),
                     );
@@ -129,14 +129,14 @@ impl App {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
                         for secs in [1u64, 2, 3] {
-                            let label = format!("Cada {secs} s");
+                            let label = tr(Tr::RefreshIntervalLong).replace("{}", &secs.to_string());
                             if widgets::chip(ui, &p, &label, refresh_secs == secs, p.accent).clicked() && refresh_secs != secs {
                                 new_refresh = Some(secs);
                             }
                         }
                         ui.add_space(4.0);
                         ui.label(
-                            egui::RichText::new("Un intervalo menor da gráficas más fluidas; uno mayor consume menos CPU.")
+                            egui::RichText::new(tr(Tr::RefreshIntervalShort))
                                 .font(font_reg(11.5))
                                 .color(p.muted),
                         );
@@ -145,7 +145,7 @@ impl App {
                 ui.add_space(12.0);
 
                 // ---------------------------------------------------------------
-                // Idioma
+                // Language / Idioma
                 // ---------------------------------------------------------------
                 widgets::card_frame(&p).show(ui, |ui| {
                     widgets::card_title(ui, &p, tr(Tr::LangLabel), Some(Icon::Globe), p.blue);
@@ -173,17 +173,17 @@ impl App {
                 ui.add_space(12.0);
 
                 // ---------------------------------------------------------------
-                // Datos y copias
+                // Data & Backups / Datos y copias
                 // ---------------------------------------------------------------
                 widgets::card_frame(&p).show(ui, |ui| {
-                    widgets::card_title(ui, &p, "Datos y copias de seguridad", Some(Icon::Shield), p.green);
+                    widgets::card_title(ui, &p, tr(Tr::DataBackupsTitle), Some(Icon::Shield), p.green);
                     ui.add_space(8.0);
 
-                    // Carpeta de datos
+                    // Data folder / Carpeta de datos
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
                             ui.spacing_mut().item_spacing.y = 2.0;
-                            ui.label(egui::RichText::new("Carpeta de datos").font(font_semi(13.0)).color(p.text));
+                            ui.label(egui::RichText::new(tr(Tr::DataFolder)).font(font_semi(13.0)).color(p.text));
                             ui.add(
                                 egui::Label::new(
                                     egui::RichText::new(&data_path).font(font_reg(11.5)).color(p.text_2),
@@ -192,7 +192,7 @@ impl App {
                             );
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if widgets::button(ui, &p, "Abrir carpeta", Some(Icon::Drive), widgets::BtnKind::Secondary, true).clicked() {
+                            if widgets::button(ui, &p, tr(Tr::OpenDataFolder), Some(Icon::Drive), widgets::BtnKind::Secondary, true).clicked() {
                                 open_folder = true;
                             }
                         });
@@ -202,20 +202,13 @@ impl App {
                     ui.painter().hline(srect.left()..=srect.right(), srect.center().y, Stroke::new(1.0, with_alpha(p.text, 14)));
                     ui.add_space(10.0);
 
-                    // Copias de seguridad
+                    // Backups / Copias de seguridad
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
                             ui.spacing_mut().item_spacing.y = 2.0;
-                            ui.label(egui::RichText::new("Copias de seguridad").font(font_semi(13.0)).color(p.text));
+                            ui.label(egui::RichText::new(tr(Tr::BackupsCount).replace("{}", &backup_count.to_string()).replace("{}", &active_tweaks.to_string()).replace("{}", &total_tweaks.to_string())).font(font_semi(13.0)).color(p.text));
                             ui.label(
-                                egui::RichText::new(format!(
-                                    "{backup_count} valores originales guardados en backups.json · {active_tweaks} de {total_tweaks} optimizaciones activas"
-                                ))
-                                .font(font_reg(11.5))
-                                .color(p.text_2),
-                            );
-                            ui.label(
-                                egui::RichText::new("Antes de modificar cualquier valor del Registro se guarda su contenido original para poder restaurarlo.")
+                                egui::RichText::new(tr(Tr::BackupsDesc))
                                     .font(font_reg(11.5))
                                     .color(p.muted),
                             );
@@ -232,25 +225,23 @@ impl App {
 
                 if !is_admin {
                     // ---------------------------------------------------------------
-                    // Permisos
+                    // Administrator Permissions / Permisos de administrador
                     // ---------------------------------------------------------------
                     widgets::card_frame(&p).show(ui, |ui| {
-                        widgets::card_title(ui, &p, "Permisos de administrador", Some(Icon::Shield), p.amber);
+                        widgets::card_title(ui, &p, tr(Tr::AdminSectionTitle), Some(Icon::Shield), p.amber);
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
                             ui.add(
                                 egui::Label::new(
-                                    egui::RichText::new(
-                                        "Pulse está en modo limitado. Las optimizaciones que afectan a todo el equipo (telemetría, HAGS, TCP, plan de energía, DNS, programas de inicio del sistema) necesitan permisos de administrador. Al reiniciar como administrador se abrirá una nueva ventana de Pulse.",
-                                    )
-                                    .font(font_reg(12.0))
-                                    .color(p.text_2),
+                                    egui::RichText::new(tr(Tr::AdminSectionDesc))
+                                        .font(font_reg(12.0))
+                                        .color(p.text_2),
                                 )
                                 .wrap(),
                             );
                         });
                         ui.add_space(8.0);
-                        if widgets::button(ui, &p, "Reiniciar como administrador", Some(Icon::Shield), widgets::BtnKind::Primary, true).clicked() {
+                        if widgets::button(ui, &p, tr(Tr::RelaunchAdminBtn), Some(Icon::Shield), widgets::BtnKind::Primary, true).clicked() {
                             do_admin = true;
                         }
                     });
@@ -271,7 +262,7 @@ impl App {
                             ui.spacing_mut().item_spacing.y = 1.0;
                             ui.label(egui::RichText::new("Pulse Optimizer").font(font_bold(19.0)).color(p.text));
                             ui.label(
-                                egui::RichText::new("Optimizador para Windows 10 · edición 1.0.0")
+                                egui::RichText::new(tr(Tr::EditionLabel))
                                     .font(font_reg(12.0))
                                     .color(p.text_2),
                             );
