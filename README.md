@@ -5,6 +5,7 @@
   <img src="https://img.shields.io/badge/Built%20with-Rust-orange?style=flat-square&logo=rust&logoColor=white" alt="Built with Rust" />
   <img src="https://img.shields.io/badge/UI-egui-blue?style=flat-square" alt="UI egui" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License MIT" />
+  <img src="https://img.shields.io/badge/CI-passing-brightgreen?style=flat-square&logo=githubactions" alt="CI Status" />
 </p>
 
 <p align="center">
@@ -17,7 +18,8 @@
   <a href="#features">Features</a> •
   <a href="#installation">Installation</a> •
   <a href="#usage">Usage</a> •
-  <a href="#safety">Safety</a>
+  <a href="#safety">Safety</a> •
+  <a href="#contributors">Contributors</a>
 </p>
 
 ---
@@ -124,7 +126,7 @@ Designed to be simple, clean, and easy to navigate.
 
 ### Download
 
-Download the latest available executable from the repository's [Releases](https://github.com/lowkeyopium/pulse-optimizer/releases) page.
+Download the latest available executable from the repository's [Releases](https://github.com/opiumpibble/pulse-optimizer/releases) page.
 
 If no release is available, build Pulse from source.
 
@@ -138,7 +140,7 @@ If no release is available, build Pulse from source.
 Clone the repository:
 
 ```bash
-git clone https://github.com/lowkeyopium/pulse-optimizer.git
+git clone https://github.com/opiumpibble/pulse-optimizer.git
 cd pulse-optimizer
 ```
 
@@ -272,10 +274,23 @@ See the [LICENSE](LICENSE) file for details.
 
 ---
 
+## Contributors
+
+<p align="center">
+  <a href="https://github.com/opiumpibble">
+    <img src="https://avatars.githubusercontent.com/u/372625603?v=4" width="80" height="80" style="border-radius: 50%;" alt="opiumpibble" />
+  </a>
+  <br />
+  <strong>opiumpibble</strong> (Lekins) — Creator & Maintainer<br />
+  <sub>Argentina 🇦🇷 • Discord: lowkeyopium</sub>
+</p>
+
+---
+
 <p align="center">
   <br />
   <strong>PULSE OPTIMIZER</strong><br />
   <sub>Built with Rust. Designed for control.</sub><br /><br />
-  <a href="https://github.com/lowkeyopium/pulse-optimizer">View Repository</a> ·
-  <a href="https://github.com/lowkeyopium/pulse-optimizer/issues">Report a Bug</a>
+  <a href="https://github.com/opiumpibble/pulse-optimizer">View Repository</a> ·
+  <a href="https://github.com/opiumpibble/pulse-optimizer/issues">Report a Bug</a>
 </p>
