@@ -79,10 +79,10 @@ impl App {
         widgets::page_header(
             ui,
             &p,
-            "Ajustes",
-            "Personaliza Pulse Optimizer y gestiona tus copias de seguridad.",
+            tr(Tr::SettingsTitle),
+            tr(Tr::SettingsSubtitle),
             |ui| {
-                widgets::badge(ui, &p, "Versión 1.0.0", p.text_2);
+                widgets::badge(ui, &p, tr(Tr::EditionLabel), p.text_2);
             },
         );
         ui.add_space(16.0);
@@ -92,13 +92,13 @@ impl App {
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 // ---------------------------------------------------------------
-                // Apariencia
+                // Appearance / Apariencia
                 // ---------------------------------------------------------------
                 widgets::card_frame(&p).show(ui, |ui| {
-                    widgets::card_title(ui, &p, "Apariencia", Some(Icon::Sparkles), p.accent);
+                    widgets::card_title(ui, &p, tr(Tr::AppearanceTitle), Some(Icon::Sparkles), p.accent);
                     ui.add_space(2.0);
                     ui.label(
-                        egui::RichText::new("Elige el color de acento de la interfaz. El cambio se aplica y se guarda al instante.")
+                        egui::RichText::new(tr(Tr::AppearanceDesc))
                             .font(font_reg(12.0))
                             .color(p.text_2),
                     );

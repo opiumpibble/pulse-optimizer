@@ -303,7 +303,7 @@ pub enum Tr {
     // Settings
     SettingsTitle,
     SettingsSubtitle,
-    Appearance,
+    AppearanceTitle,
     AppearanceDesc,
     MonitorSection,
     MonitorDesc,
@@ -1218,26 +1218,6 @@ impl Translator {
         es.insert(Tr::DnsBenchNote, "Un DNS más rápido no aumenta la velocidad de tu conexión, pero reduce el tiempo de espera al abrir páginas. La prueba usa consultas A reales a www.microsoft.com.");
 
         // Settings
-        en.insert(Tr::SettingsTitle, "Settings");
-        es.insert(Tr::SettingsTitle, "Ajustes");
-        en.insert(
-            Tr::SettingsSubtitle,
-            "Customize Pulse Optimizer and manage your backups.",
-        );
-        es.insert(
-            Tr::SettingsSubtitle,
-            "Personaliza Pulse Optimizer y gestiona tus copias de seguridad.",
-        );
-        en.insert(Tr::Appearance, "Appearance");
-        es.insert(Tr::Appearance, "Apariencia");
-        en.insert(
-            Tr::AppearanceDesc,
-            "Choose the UI accent color. Changes apply and save instantly.",
-        );
-        es.insert(
-            Tr::AppearanceDesc,
-            "Elige el color de acento de la interfaz. El cambio se aplica y se guarda al instante.",
-        );
         en.insert(Tr::MonitorSection, "Real-time Monitor");
         es.insert(Tr::MonitorSection, "Monitor en tiempo real");
         en.insert(
@@ -1379,6 +1359,16 @@ impl Translator {
         es.insert(Tr::AdminSectionDesc, "Pulse está en modo limitado. Las optimizaciones que afectan a todo el equipo (telemetría, HAGS, TCP, plan de energía, DNS, programas de inicio del sistema) necesitan permisos de administrador. Al reiniciar como administrador se abrirá una nueva ventana de Pulse.");
         en.insert(Tr::RelaunchAdminBtn, "Restart as Administrator");
         es.insert(Tr::RelaunchAdminBtn, "Reiniciar como administrador");
+
+        // Settings page (main title & appearance)
+        en.insert(Tr::SettingsTitle, "Settings");
+        es.insert(Tr::SettingsTitle, "Ajustes");
+        en.insert(Tr::SettingsSubtitle, "Customize Pulse Optimizer and manage your backups.");
+        es.insert(Tr::SettingsSubtitle, "Personaliza Pulse Optimizer y gestiona tus copias de seguridad.");
+        en.insert(Tr::AppearanceTitle, "Appearance");
+        es.insert(Tr::AppearanceTitle, "Apariencia");
+        en.insert(Tr::AppearanceDesc, "Choose the interface accent color. The change applies and saves instantly.");
+        es.insert(Tr::AppearanceDesc, "Elige el color de acento de la interfaz. El cambio se aplica y se guarda al instante.");
 
         // Power
         en.insert(Tr::PowerPlanUltimate, "Ultimate Performance");
