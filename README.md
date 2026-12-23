@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="Pulse Optimizer - Windows System Optimizer" width="100%"/>
+</p>
+
 # Pulse Optimizer
 
 <p align="center">
