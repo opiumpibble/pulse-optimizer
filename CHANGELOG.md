@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.9] - 2026-12-24
+
+### Fixed
+- **UI language forced to English**: `main.rs` now initializes the i18n translator to `Language::En` so the app always starts in English regardless of the Windows system language. No Spanish text is hardcoded anywhere in the Game Mode page.
+
 ## [1.1.8] - 2026-12-24
 
 ### Fixed

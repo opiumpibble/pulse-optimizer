@@ -1,9 +1,9 @@
-## Pulse Optimizer v1.1.8 — Game Mode translation fix
+## Pulse Optimizer v1.1.9 — Game Mode English language fix
 
 ### 🐛 Fixed
-- **Game Mode translations**: all English UI strings were accidentally in Spanish (e.g. "Modo Juego", "Activar boost", "Estado"). The `en` i18n map now uses English text; Spanish remains in the `es` map. The page displays in **English by default** (or Spanish if your Windows language is set to Spanish).
+- **UI language forced to English**: `main.rs` now initializes the i18n translator to `Language::En` so the app always starts in English regardless of the Windows system language. No Spanish text is hardcoded anywhere in the Game Mode page.
 
-### 🎮 Game Mode 2.0 (unchanged from v1.1.7)
+### 🎮 Game Mode 2.0 (unchanged from v1.1.8)
 - Automatic game detection from Steam and Epic Games manifests.
 - Manual `.exe` picker for games not detected automatically.
 - Per-game profiles: process priority, CPU affinity, power plan, launch URI.

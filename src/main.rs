@@ -34,8 +34,8 @@ fn main() -> eframe::Result {
     let initial_page = parse_page_arg(&args);
 
     let settings = settings::Settings::load();
-    // Initialize language from settings before creating the app
-    i18n::init_language(settings.language);
+    // Force English as the default UI language.
+    i18n::init_language(i18n::Language::En);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Pulse Optimizer")
