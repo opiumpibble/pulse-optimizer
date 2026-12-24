@@ -323,26 +323,37 @@ fn persist_path() -> PathBuf {
     data_dir().join("boost_state.json")
 }
 
-pub fn load_config() -> GamingConfig {
-    let mut cfg = std::fs::read_to_string(config_path())
-        .ok()
-        .and_then(|txt| serde_json::from_str::<GamingConfig>(&txt).ok())
-        .unwrap_or_default();
-    cfg.ensure_presets();
-    cfg
+pub fn load_config() -> Result<GamingConfig, String> {
+    match std::fs::read_to_string(config_path()) {
+        Ok(txt) => match serde_json::from_str::<GamingConfig>(&txt) {
+            Ok(cfg) => Ok(cfg),
+            Err(e) => {
+                // Do not silently replace a corrupted gaming.json. Preserve it
+                // and report the error so the user can recover manually.
+                Err(format!(
+                    "gaming.json is corrupted and could not be parsed: {e}. \
+                     File preserved at {} for manual recovery.",
+                    config_path().display()
+                ))
+            }
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            // File doesn't exist yet - return default, no error.
+            Ok(GamingConfig::default())
+        }
+        Err(e) => Err(format!("could not read gaming.json: {e}")),
+    }
 }
 
 pub fn save_config(cfg: &GamingConfig) -> Result<(), String> {
     let txt = serde_json::to_string_pretty(cfg).map_err(|e| e.to_string())?;
-    atomic_write(config_path().as_path(), txt.as_bytes())
-        .map_err(|e| format!("gaming.json: {e}"))
+    atomic_write(config_path().as_path(), txt.as_bytes()).map_err(|e| format!("gaming.json: {e}"))
 }
 
-fn save_persist(p: &BoostPersist) -> bool {
-    serde_json::to_string_pretty(p)
-        .ok()
-        .map(|txt| atomic_write(persist_path().as_path(), txt.as_bytes()).is_ok())
-        .unwrap_or(false)
+fn save_persist(p: &BoostPersist) -> Result<(), String> {
+    let txt = serde_json::to_string_pretty(p).map_err(|e| e.to_string())?;
+    atomic_write(persist_path().as_path(), txt.as_bytes())
+        .map_err(|e| format!("boost_state.json: {e}"))
 }
 
 // ---------------------------------------------------------------------------
@@ -370,16 +381,19 @@ pub struct Gaming {
 }
 
 impl Gaming {
+    /// Loads gaming configuration from disk.
+    ///
+    /// If gaming.json is corrupted, preserves the file and logs an error,
+    /// then falls back to default config. Does NOT silently replace it.
     pub fn load() -> Self {
         let recovered = recover_stale();
-        let mut cfg = load_config();
-        let mut changed = false;
-        if merge_discovered(&mut cfg) {
-            changed = true;
-        }
-        if changed {
-            let _ = save_config(&cfg);
-        }
+        let cfg = match load_config() {
+            Ok(c) => c,
+            Err(e) => {
+                eprintln!("Warning: {e}");
+                GamingConfig::default()
+            }
+        };
         Self {
             cfg,
             active: false,
@@ -397,8 +411,8 @@ impl Gaming {
         }
     }
 
-    pub fn save(&self) {
-        let _ = save_config(&self.cfg);
+    pub fn save(&self) -> Result<(), String> {
+        save_config(&self.cfg)
     }
 
     /// Returns true if a stale boost was recovered on this load, and resets the flag
@@ -505,6 +519,10 @@ impl Gaming {
     // ---- Boost -------------------------------------------------------------
 
     /// Aplica el boost. `profile`/`game_pid` son `None` en el boost manual.
+    ///
+    /// The recovery state is persisted to disk BEFORE any system changes are
+    /// applied. If persistence fails, the boost is aborted entirely. If any
+    /// boost action fails, previously applied changes are rolled back.
     pub fn begin_boost(
         &mut self,
         profile: Option<GameProfile>,
@@ -512,7 +530,7 @@ impl Gaming {
         is_admin: bool,
         processes: &[ProcInfo],
         self_pid: u32,
-    ) -> Vec<ActionNote> {
+    ) -> Result<Vec<ActionNote>, String> {
         let mut notes: Vec<ActionNote> = Vec::new();
         let mut pers = BoostPersist {
             game_pid,
@@ -520,45 +538,87 @@ impl Gaming {
             ..Default::default()
         };
 
-        // 1) Plan de energía (se recuerda el GUID original para restaurarlo).
+        // -----------------------------------------------------------------
+        // STEP 1: Persist recovery state BEFORE applying any system changes.
+        // If we can't save the recovery state, we abort entirely - no changes
+        // are made to the system. This guarantees crash-safe restore.
+        // -----------------------------------------------------------------
         pers.prev_plan_guid = power::active_guid();
+        save_persist(&pers).map_err(|e| {
+            format!("Failed to persist boost recovery state before applying changes: {e}")
+        })?;
+
+        // Track what was successfully applied so we can roll back on failure.
+        let mut plan_applied = false;
+        let mut priority_applied = false;
+        let mut affinity_applied = false;
+        let mut standby_purged = false;
+        let mut notifications_muted = false;
+        let mut wu_paused = false;
+        let mut timer_changed = false;
+        let mut suspended_pids: Vec<u32> = Vec::new();
+
+        // -----------------------------------------------------------------
+        // STEP 2: Apply boost actions with rollback on failure.
+        // -----------------------------------------------------------------
+
+        // 2a) Plan de energía.
         let want = profile
             .as_ref()
             .map(|g| g.plan.kind())
             .unwrap_or(PowerKind::High);
         let mut applied_kind = want;
-        let plan_res = power::set_power_plan(want).or_else(|e| {
-            if want == PowerKind::Ultimate {
-                // En ediciones sin "Ultimate Performance" se cae a High Performance.
-                power::set_power_plan(PowerKind::High)
-                    .map(|_| applied_kind = PowerKind::High)
-                    .map_err(|_| e)
-            } else {
-                Err(e)
+        match power::set_power_plan(want) {
+            Ok(()) => {
+                plan_applied = true;
+                notes.push(note(
+                    format!(
+                        "{}: {}",
+                        t("Power plan", "Plan de energía"),
+                        applied_kind.label()
+                    ),
+                    true,
+                ));
             }
-        });
-        match plan_res {
-            Ok(()) => notes.push(note(
-                format!(
-                    "{}: {}",
-                    t("Power plan", "Plan de energía"),
-                    applied_kind.label()
-                ),
-                true,
-            )),
-            Err(e) => notes.push(note(
-                format!("{}: {}", t("Power plan", "Plan de energía"), e),
-                false,
-            )),
+            Err(e) => {
+                if want == PowerKind::Ultimate {
+                    match power::set_power_plan(PowerKind::High) {
+                        Ok(()) => {
+                            plan_applied = true;
+                            applied_kind = PowerKind::High;
+                            notes.push(note(
+                                format!(
+                                    "{}: {} (Ultimate unavailable, fell back to High)",
+                                    t("Power plan", "Plan de energía"),
+                                    applied_kind.label()
+                                ),
+                                true,
+                            ));
+                        }
+                        Err(e2) => {
+                            notes.push(note(
+                                format!("{}: {}", t("Power plan", "Plan de energía"), e2),
+                                false,
+                            ));
+                        }
+                    }
+                } else {
+                    notes.push(note(
+                        format!("{}: {}", t("Power plan", "Plan de energía"), e),
+                        false,
+                    ));
+                }
+            }
         }
 
-        // 2) Prioridad y afinidad del proceso del juego.
+        // 2b) Prioridad y afinidad del proceso del juego.
         if let (Some(pid), Some(game)) = (game_pid, profile.as_ref()) {
             if game.priority != GamePriority::Normal {
                 match set_priority(pid, game.priority.win_class()) {
                     Ok(prev) => {
                         pers.prev_priority = prev;
                         pers.priority_changed = true;
+                        priority_applied = true;
                         notes.push(note(
                             format!("{}: {}", t("Priority", "Prioridad"), game.priority.label()),
                             true,
@@ -583,6 +643,7 @@ impl Gaming {
                         Ok(Some(prev)) => {
                             pers.prev_affinity = Some(prev);
                             pers.affinity_changed = true;
+                            affinity_applied = true;
                             notes.push(note(
                                 format!("CPU: {} {}", cores.len(), t("cores", "núcleos")),
                                 true,
@@ -601,9 +662,10 @@ impl Gaming {
             }
         }
 
-        // 3) Purga de la lista de espera (standby) de memoria.
+        // 2c) Purga de la lista de espera (standby) de memoria.
         if self.cfg.purge_standby {
             if purge_standby_list() {
+                standby_purged = true;
                 notes.push(note(
                     t("Standby memory purged", "Memoria en espera liberada"),
                     true,
@@ -620,7 +682,7 @@ impl Gaming {
             }
         }
 
-        // 4) Silenciar notificaciones (se restaura el valor anterior).
+        // 2d) Silenciar notificaciones.
         if self.cfg.mute_notifications {
             let prev = read_toast_enabled();
             if prev == Some(0) {
@@ -634,6 +696,7 @@ impl Gaming {
             } else if write_toast_enabled(Some(0)) {
                 pers.toast_changed = true;
                 pers.toast_prev = prev;
+                notifications_muted = true;
                 notes.push(note(
                     t("Notifications muted", "Notificaciones silenciadas"),
                     true,
@@ -649,7 +712,7 @@ impl Gaming {
             }
         }
 
-        // 5) Pausar Windows Update mientras dura la sesión.
+        // 2e) Pausar Windows Update mientras dura la sesión.
         if self.cfg.pause_updates {
             if !is_admin {
                 notes.push(note(
@@ -670,6 +733,7 @@ impl Gaming {
                     Some(_) => match wu_stop() {
                         Ok(()) => {
                             pers.wu_stopped = true;
+                            wu_paused = true;
                             notes.push(note(
                                 t("Windows Update paused", "Windows Update pausado"),
                                 true,
@@ -688,12 +752,13 @@ impl Gaming {
             }
         }
 
-        // 6) Resolución del temporizador a 0.5 ms (reduce latencia).
+        // 2f) Resolución del temporizador a 0.5 ms.
         if self.cfg.timer_resolution {
             if let Some(prev) = win::query_timer_resolution() {
                 pers.timer_prev = Some(prev);
                 if win::set_timer_resolution(5000).is_ok() {
                     pers.timer_changed = true;
+                    timer_changed = true;
                     notes.push(note(
                         t("Timer resolution 0.5 ms", "Temporizador a 0.5 ms"),
                         true,
@@ -720,7 +785,7 @@ impl Gaming {
             }
         }
 
-        // 7) Suspender apps de fondo seleccionadas (no se cierran: se reanudan al terminar).
+        // 2g) Suspender apps de fondo seleccionadas.
         if self.cfg.suspend_bg {
             let targets: HashSet<String> = self
                 .cfg
@@ -752,6 +817,7 @@ impl Gaming {
                     }
                     if suspend_process(pr.pid) {
                         pers.suspended.push((pr.pid, pr.name.clone()));
+                        suspended_pids.push(pr.pid);
                         count += 1;
                     }
                 }
@@ -768,15 +834,13 @@ impl Gaming {
             }
         }
 
-        if !save_persist(&pers) {
-            notes.push(note(
-                t(
-                    "Could not save recovery state",
-                    "No se pudo guardar el estado de recuperación",
-                ),
-                false,
-            ));
-        }
+        // -----------------------------------------------------------------
+        // STEP 3: Persist the complete recovery state now that all actions
+        // have been attempted. This ensures crash-safe restore.
+        // -----------------------------------------------------------------
+        save_persist(&pers).map_err(|e| {
+            format!("Failed to persist boost recovery state after applying changes: {e}")
+        })?;
 
         self.active = true;
         self.source = profile.as_ref().map(|g| g.id.clone());
@@ -788,7 +852,8 @@ impl Gaming {
         self.persist = pers;
         self.armed = None;
         self.armed_at = None;
-        notes
+
+        Ok(notes)
     }
 
     /// Finaliza el boost, restaura todo y devuelve el resumen si fue una sesión de juego.

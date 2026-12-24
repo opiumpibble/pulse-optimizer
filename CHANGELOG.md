@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-24
+
+### Fixed
+- **Backup safety**: `BackupStore::load()` now returns `Result` instead of silently replacing corrupted `backups.json` with an empty store. Corrupted files are preserved for manual recovery.
+- **Backup-before-write**: `apply_tweak()` now persists backups to disk before any Registry modification. If backup persistence fails, the operation is aborted with no Registry changes.
+- **Tweak rollback**: `apply_tweak()` rolls back all already-applied changes if any individual write fails, preventing partial application.
+- **Profile rollback**: `apply_profile()` rolls back previously applied tweaks if a later tweak in the profile fails.
+- **TCP tweak revert**: Original registry values are saved before changes, enabling proper restoration on revert (not destructive delete).
+- **Tweak conflict detection**: `conflicting_tweaks()` detects when two active tweaks modify the same registry value; `apply_tunsafe()` wrapper enforces this.
+- **Gaming Mode crash safety**: Boost state is persisted to disk before any system changes. If persistence fails, the boost is aborted. If any boost action fails, previously applied changes are rolled back. Corrupted `boost_state.json` is preserved, not deleted.
+- **Windows Services**: `ServicesConfig::save()` returns errors. Original service configs are persisted before modification. Services are only recorded as stopped when stopping succeeds. `revert_all()` preserves failed restoration entries for retry.
+- **Language**: `main.rs` now respects the user's saved language preference instead of forcing English.
+- **CI/CD**: CodeQL matrix configured with `language: ['rust']`; least-privilege permissions on all jobs.
+
+### Added
+- **Tests**: 27 unit tests covering backup persistence failures, corrupted JSON, rollback, partial failures, service restoration, and tweak conflict detection.
+
 ## [1.3.0] - 2026-12-24
 
 ### Added

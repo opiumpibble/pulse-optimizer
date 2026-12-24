@@ -213,7 +213,7 @@ impl Monitor {
         // GPU principal
         self.gpu = None;
         if let Some(gpus) = &self.gpus {
-            for gpu in gpus {
+            if let Some(gpu) = gpus.first() {
                 let model = gpu.model().unwrap_or("").trim().to_string();
                 let vendor = gpu.vendor().unwrap_or("").trim().to_string();
                 let name = if model.is_empty() {
@@ -236,7 +236,6 @@ impl Monitor {
                     used_mem: gpu.used_memory(),
                     total_mem: gpu.total_memory(),
                 });
-                break;
             }
         }
 

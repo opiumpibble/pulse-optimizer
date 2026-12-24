@@ -262,20 +262,25 @@ fn do_manual_boost(
     let game_pid = profile
         .as_ref()
         .and_then(|pf| detect_game_process(&[pf.clone()], procs).map(|(_, pid)| pid));
-    let notes = app
+    let result = app
         .gaming
         .begin_boost(profile, game_pid, is_admin, procs, self_pid);
-    if notes.iter().any(|n| n.ok) {
-        app.toast(
-            format!(
-                "{} {}",
-                tr(Tr::GamingBoostActive),
-                app.gaming.game_name.as_deref().unwrap_or("game")
-            ),
-            ToastKind::Success,
-        );
-    } else if notes.iter().any(|n| !n.ok) {
-        app.toast(tr(Tr::GamingAdminRequired).to_string(), ToastKind::Warn);
+    match result {
+        Ok(notes) => {
+            if notes.iter().any(|n| n.ok) {
+                app.toast(
+                    format!(
+                        "{} {}",
+                        tr(Tr::GamingBoostActive),
+                        app.gaming.game_name.as_deref().unwrap_or("game")
+                    ),
+                    ToastKind::Success,
+                );
+            } else if notes.iter().any(|n| !n.ok) {
+                app.toast(tr(Tr::GamingAdminRequired).to_string(), ToastKind::Warn);
+            }
+        }
+        Err(e) => app.toast(e, ToastKind::Error),
     }
 }
 

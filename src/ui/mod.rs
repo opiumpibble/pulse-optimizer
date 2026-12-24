@@ -266,7 +266,13 @@ impl App {
         }
 
         let monitor = Monitor::new();
-        let backup = BackupStore::load();
+        let backup = match BackupStore::load() {
+            Ok(b) => b,
+            Err(e) => {
+                eprintln!("Warning: could not load backups: {e}");
+                BackupStore::default()
+            }
+        };
         let (cleanup_tx, cleanup_rx) = mpsc::channel();
         let cats = cleanup::definitions()
             .into_iter()
@@ -659,7 +665,8 @@ impl App {
         };
         let st = tweaks::status(t);
         let result = if st == TweakStatus::Inactive {
-            tweaks::apply_tweak(id, &mut self.backup)
+            // Use apply_tunsafe for conflict detection before applying.
+            tweaks::apply_tunsafe(id, &mut self.backup)
                 .map(|_| format!("{} {}", tr(Tr::OptimizeTitle), t.name))
         } else {
             tweaks::revert_tweak(id, &mut self.backup)
@@ -1327,10 +1334,7 @@ impl App {
         theme::apply_style(ctx, &self.p);
         let _ = self.settings.save();
         let name = if style == 1 { "AMOLED" } else { "Dark" };
-        self.toast(
-            format!("Appearance style: {}", name),
-            ToastKind::Info,
-        );
+        self.toast(format!("Appearance style: {}", name), ToastKind::Info);
     }
 
     pub fn relaunch_admin(&mut self, ctx: &Context) {
@@ -1891,22 +1895,27 @@ impl eframe::App for App {
                         .iter()
                         .any(|g| g.id == profile.id && g.enabled)
                     {
-                        let notes = self.gaming.begin_boost(
+                        let result = self.gaming.begin_boost(
                             Some(profile),
                             Some(pid),
                             is_admin,
                             &procs,
                             self_pid,
                         );
-                        if notes.iter().any(|n| n.ok) {
-                            self.toast(
-                                format!(
-                                    "{} {}",
-                                    tr(Tr::GamingBoostActive),
-                                    self.gaming.game_name.as_deref().unwrap_or("")
-                                ),
-                                ToastKind::Success,
-                            );
+                        match result {
+                            Ok(notes) => {
+                                if notes.iter().any(|n| n.ok) {
+                                    self.toast(
+                                        format!(
+                                            "{} {}",
+                                            tr(Tr::GamingBoostActive),
+                                            self.gaming.game_name.as_deref().unwrap_or("")
+                                        ),
+                                        ToastKind::Success,
+                                    );
+                                }
+                            }
+                            Err(e) => self.toast(e, ToastKind::Error),
                         }
                     }
                 }
