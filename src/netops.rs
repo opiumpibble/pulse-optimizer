@@ -114,9 +114,11 @@ pub fn apply_dns(if_index: u32, servers: Option<&[&str]>) -> Result<(), String> 
             "Set-DnsClientServerAddress -InterfaceIndex {if_index} -ResetServerAddresses -ErrorAction Stop | Out-Null"
         ),
     };
-    win::run_powershell(&script)
-        .map(|_| ())
-        .map_err(|e| tr(crate::i18n::Tr::DnsApplyFailed).replace("{}", &e).to_string())
+    win::run_powershell(&script).map(|_| ()).map_err(|e| {
+        tr(crate::i18n::Tr::DnsApplyFailed)
+            .replace("{}", &e)
+            .to_string()
+    })
 }
 
 /// Vacía la caché de resolución DNS.

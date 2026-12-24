@@ -87,6 +87,19 @@ Manage Windows power plans directly from Pulse.
 | High Performance | Prioritizes system performance |
 | Ultimate Performance | Makes the Ultimate Performance plan available when supported |
 
+### Gaming Mode 2.0
+
+Boost your system while playing and restore everything when you finish.
+
+- Automatic game detection from Steam (`libraryfolders.vdf` + `appmanifest_*.acf`) and Epic Games manifests.
+- Manual `.exe` picker for games not detected automatically.
+- Per-game profiles: process priority, CPU affinity, power plan (High / Ultimate Performance) and launch URI.
+- **Boost with one click or auto-boost:** when a game process starts, the boost is applied; when it exits, everything is restored automatically (process polling every 1 s).
+- Boost actions: power plan (original plan remembered and restored), process priority, standby memory purge (`NtSetSystemInformation`), timer resolution to 0.5 ms (`NtSetTimerResolution`), notifications off (`HKCU\...\PushNotifications\ToastEnabled`), Windows Update pause (`wuauserv`), and background-app suspension (`NtSuspendProcess`/`NtResumeProcess` with resume on restore).
+- Background-app list with toggles (OneDrive, Teams, Dropbox, Slack, Zoom, qBittorrent and more; browsers/Discord/Spotify off by default).
+- Boost state persisted to disk (`boost_state.json`) for crash-safe restore on next start.
+- Last session history (game, duration, actions applied).
+
 ### Startup Manager
 
 Manage applications that launch automatically with Windows.

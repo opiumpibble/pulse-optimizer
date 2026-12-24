@@ -2,6 +2,7 @@
 
 mod p_cleanup;
 mod p_dashboard;
+mod p_gaming;
 mod p_network;
 mod p_optimize;
 mod p_processes;
@@ -21,8 +22,8 @@ use sysinfo::System;
 
 use crate::backup::BackupStore;
 use crate::cleanup::{self, CatDef, CleanupId, CleanupMsg};
-use crate::format::format_bytes;
-use crate::format::format_unix_date;
+use crate::format::{format_bytes, format_unix_date};
+use crate::gaming::{detect_game_process, GameProfile, Gaming};
 use crate::i18n::{tr, Language, Tr};
 use crate::monitor::{Monitor, ProcInfo};
 use crate::netops::{self, AdapterInfo, BenchResult};
@@ -42,6 +43,7 @@ pub enum Page {
     Startup,
     Processes,
     Network,
+    Gaming,
     Settings,
 }
 
@@ -50,10 +52,11 @@ const SIDEBAR_WIDTH: f32 = 232.0;
 /// Alto de la barra de título personalizada.
 const TITLE_BAR_HEIGHT: f32 = 44.0;
 
-const NAV: [(Page, Tr, Icon); 7] = [
+const NAV: [(Page, Tr, Icon); 8] = [
     (Page::Dashboard, Tr::NavDashboard, Icon::Grid),
     (Page::Cleanup, Tr::NavCleanup, Icon::Sparkles),
     (Page::Optimize, Tr::NavOptimize, Icon::Bolt),
+    (Page::Gaming, Tr::NavGaming, Icon::Gamepad),
     (Page::Startup, Tr::NavStartup, Icon::Power),
     (Page::Processes, Tr::NavProcesses, Icon::Cpu),
     (Page::Network, Tr::NavNetwork, Icon::Globe),
@@ -211,6 +214,16 @@ pub struct App {
     pub proc_sort: ProcSort,
     pub proc_asc: bool,
 
+    // Juego / Modo Juego
+    pub gaming: Gaming,
+    pub gaming_last_poll: Instant,
+    /// Ruta de .exe seleccionada en el selector de archivos (pendiente de añadir).
+    pub gaming_pick_exe: Option<String>,
+    /// ID del perfil en edición (modal).
+    pub gaming_edit_id: Option<String>,
+    /// Copia del perfil en edición (para descartar cambios si se cancela).
+    pub gaming_edit_draft: Option<GameProfile>,
+
     // Red
     pub adapters: Vec<AdapterInfo>,
     pub adapters_loaded: bool,
@@ -283,6 +296,11 @@ impl App {
             proc_search: String::new(),
             proc_sort: ProcSort::Cpu,
             proc_asc: false,
+            gaming: Gaming::load(),
+            gaming_last_poll: Instant::now(),
+            gaming_pick_exe: None,
+            gaming_edit_id: None,
+            gaming_edit_draft: None,
             adapters: Vec::new(),
             adapters_loaded: false,
             net_rx: None,
@@ -528,6 +546,7 @@ impl App {
             }
             Page::Optimize => self.refresh_optimize(),
             Page::Startup => self.ensure_startup(),
+            Page::Gaming => self.ensure_gaming(),
             Page::Network => self.ensure_adapters(ctx),
             _ => {}
         }
@@ -580,6 +599,10 @@ impl App {
             self.startup_entries = startup::load_entries();
             self.startup_loaded = true;
         }
+    }
+
+    pub fn ensure_gaming(&mut self) {
+        // Gaming::load() ya se ejecuta en App::new (incluye recuperación de boost huérfano).
     }
 
     pub fn mark_tweaks_dirty(&mut self) {
@@ -1787,11 +1810,70 @@ impl eframe::App for App {
             }
         }
 
+        // Detección de procesos de juego: auto-boost al entrar, auto-restore al salir.
+        // Se revisa cada segundo independientemente de la página activa.
+        if self.gaming_last_poll.elapsed() >= Duration::from_secs(1) {
+            self.gaming_last_poll = Instant::now();
+            let procs = &self.monitor.processes;
+            let self_pid = std::process::id();
+            let is_admin = self.is_admin;
+
+            if self.gaming.active {
+                // Si hay boost activo, comprobar si el juego ya no está ejecutándose.
+                let still_running = self
+                    .gaming
+                    .game_pid
+                    .map(|pid| procs.iter().any(|p| p.pid == pid && p.pid != self_pid))
+                    .unwrap_or(false);
+                if !still_running {
+                    if let Some(ls) = self.gaming.end_boost() {
+                        self.toast(
+                            format!(
+                                "{} {} ({}s)",
+                                tr(Tr::GamingSessionEnded),
+                                ls.game,
+                                ls.duration_secs
+                            ),
+                            ToastKind::Info,
+                        );
+                    }
+                }
+            } else if self.gaming.cfg.auto_boost {
+                // Si no hay boost y el auto-boost está activado, buscar un juego.
+                if let Some((profile, pid)) = detect_game_process(&self.gaming.cfg.games, &procs) {
+                    if self
+                        .gaming
+                        .cfg
+                        .games
+                        .iter()
+                        .any(|g| g.id == profile.id && g.enabled)
+                    {
+                        let notes = self.gaming.begin_boost(
+                            Some(profile),
+                            Some(pid),
+                            is_admin,
+                            &procs,
+                            self_pid,
+                        );
+                        if notes.iter().any(|n| n.ok) {
+                            self.toast(
+                                format!(
+                                    "{} {}",
+                                    tr(Tr::GamingBoostActive),
+                                    self.gaming.game_name.as_deref().unwrap_or("")
+                                ),
+                                ToastKind::Success,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
         let p = self.p;
 
         // Barra de título personalizada (sustituye a la barra nativa de Windows).
         egui::Panel::top("pulse_titlebar")
-            .exact_size(TITLE_BAR_HEIGHT)
             .resizable(false)
             .frame(Frame::new().fill(p.card))
             .show(ui, |ui| {
@@ -1843,6 +1925,7 @@ impl eframe::App for App {
                         }
                         Page::Processes => self.page_processes(ui),
                         Page::Network => self.page_network(ui),
+                        Page::Gaming => p_gaming::page_gaming(self, ui),
                         Page::Settings => self.page_settings(ui),
                     });
             });

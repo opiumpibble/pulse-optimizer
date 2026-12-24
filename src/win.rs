@@ -69,7 +69,9 @@ pub fn recycle_bin_info() -> Result<(u64, u64), String> {
     };
     let hr = unsafe { SHQueryRecycleBinW(std::ptr::null(), &mut info) };
     if hr < 0 {
-        return Err(tr(crate::i18n::Tr::RecycleBinQueryFailed).replace("{:08X}", &format!("{:08X}", hr as u32)).to_string());
+        return Err(tr(crate::i18n::Tr::RecycleBinQueryFailed)
+            .replace("{:08X}", &format!("{:08X}", hr as u32))
+            .to_string());
     }
     Ok((info.size.max(0) as u64, info.num_items.max(0) as u64))
 }
@@ -89,7 +91,9 @@ pub fn empty_recycle_bin() -> Result<(), String> {
     if hr >= 0 {
         Ok(())
     } else {
-        Err(tr(crate::i18n::Tr::RecycleBinEmptyFailed).replace("{:08X}", &format!("{:08X}", hr as u32)).to_string())
+        Err(tr(crate::i18n::Tr::RecycleBinEmptyFailed)
+            .replace("{:08X}", &format!("{:08X}", hr as u32))
+            .to_string())
     }
 }
 
@@ -135,13 +139,16 @@ pub fn trim_working_sets(procs: &[(u32, String)], self_pid: u32) -> usize {
                 continue;
             }
             // Check memory usage before trimming
-            let mut mem_counters: winapi::um::psapi::PROCESS_MEMORY_COUNTERS_EX = std::mem::zeroed();
-            mem_counters.cb = std::mem::size_of::<winapi::um::psapi::PROCESS_MEMORY_COUNTERS_EX>() as u32;
+            let mut mem_counters: winapi::um::psapi::PROCESS_MEMORY_COUNTERS_EX =
+                std::mem::zeroed();
+            mem_counters.cb =
+                std::mem::size_of::<winapi::um::psapi::PROCESS_MEMORY_COUNTERS_EX>() as u32;
             if winapi::um::psapi::GetProcessMemoryInfo(
                 handle as *mut winapi::ctypes::c_void,
                 &mut mem_counters as *mut _ as *mut _,
                 std::mem::size_of::<winapi::um::psapi::PROCESS_MEMORY_COUNTERS_EX>() as u32,
-            ) != 0 {
+            ) != 0
+            {
                 let mem_mb = (mem_counters.PrivateUsage / (1024 * 1024)) as usize;
                 if mem_mb < MIN_MEM_MB as usize {
                     CloseHandle(handle);
@@ -215,7 +222,12 @@ pub fn run_hidden(program: &str, args: &[&str]) -> Result<Output, String> {
         .args(args)
         .creation_flags(CREATE_NO_WINDOW)
         .output()
-        .map_err(|e| tr(crate::i18n::Tr::HiddenExecFailed).replace("{}", program).replace("{}", &e.to_string()).to_string())
+        .map_err(|e| {
+            tr(crate::i18n::Tr::HiddenExecFailed)
+                .replace("{}", program)
+                .replace("{}", &e.to_string())
+                .to_string()
+        })
 }
 
 fn base64(data: &[u8]) -> String {
@@ -309,4 +321,134 @@ pub fn extract_guids(text: &str) -> Vec<String> {
 /// Abre el Explorador de Windows en una carpeta.
 pub fn open_folder(path: &std::path::Path) {
     let _ = Command::new("explorer.exe").arg(path).spawn();
+}
+
+// ---------------------------------------------------------------------------
+// Temporizador (timer resolution) y selector de archivos
+// ---------------------------------------------------------------------------
+
+#[link(name = "ntdll")]
+extern "system" {
+    fn NtSetTimerResolution(desired: u32, set: u32, current: *mut u32) -> i32;
+}
+
+/// Establece la resolución del temporizador del sistema en intervalos de 100 ns.
+/// `desired` en 100-ns units (p. ej. 5000 = 0.5 ms). Devuelve la resolución previa.
+pub fn set_timer_resolution(desired: u32) -> Result<u32, String> {
+    let mut current: u32 = 0;
+    let status = unsafe { NtSetTimerResolution(desired, 1, &mut current) };
+    if status >= 0 {
+        Ok(current)
+    } else {
+        Err(format!("NtSetTimerResolution falló (status {status})"))
+    }
+}
+
+/// Restaura la resolución del temporizador al valor previo.
+pub fn reset_timer_resolution(prev: u32) -> bool {
+    let mut current: u32 = 0;
+    let status = unsafe { NtSetTimerResolution(prev, 0, &mut current) };
+    status >= 0
+}
+
+/// Devuelve la resolución actual del temporizador (sin cambiarla).
+pub fn query_timer_resolution() -> Option<u32> {
+    let mut current: u32 = 0;
+    let status = unsafe { NtSetTimerResolution(0, 0, &mut current) };
+    if status >= 0 {
+        Some(current)
+    } else {
+        None
+    }
+}
+
+/// Estructura `OPENFILENAMEW` para `GetOpenFileNameW`.
+#[repr(C)]
+struct OpenFileNameW {
+    l_struct_size: u32,
+    hwnd_owner: *mut std::ffi::c_void,
+    hinstance: *mut std::ffi::c_void,
+    lpstr_filter: *const u16,
+    lpstr_custom_filter: *mut u16,
+    n_max_cust_filter: u32,
+    n_filter_index: u32,
+    lpstr_file: *mut u16,
+    n_max_file: u32,
+    lpstr_file_title: *mut u16,
+    n_max_file_title: u32,
+    lpstr_initial_dir: *const u16,
+    lpstr_title: *const u16,
+    flags: u32,
+    n_file_offset: u16,
+    n_file_extension: u16,
+    lpstr_def_ext: *const u16,
+    l_cust_data: *mut std::ffi::c_void,
+    lpfn_hook: *mut std::ffi::c_void,
+    lp_template_name: *const u16,
+    pv_reserved: *mut std::ffi::c_void,
+    dw_reserved_context: u32,
+}
+
+#[link(name = "comdlg32")]
+extern "system" {
+    fn GetOpenFileNameW(lpofn: *mut OpenFileNameW) -> i32;
+}
+
+const OFN_FILEMUSTEXIST: u32 = 0x0000_1000;
+const OFN_PATHMUSTEXIST: u32 = 0x0000_0800;
+const OFN_HIDEREADONLY: u32 = 0x0000_0004;
+
+/// Abre un cuadro de diálogo para seleccionar un ejecutable.
+/// Devuelve la ruta elegida o `None` si el usuario canceló.
+pub fn pick_exe_file(hwnd: isize, initial_dir: Option<&str>) -> Option<String> {
+    const MAX: usize = 4096;
+    let mut file_buf = [0u16; MAX];
+
+    let filter_wide = wide("Ejecutables (*.exe)\0*.exe\0Todos los archivos (*.*)\0*.*\0");
+    let title_wide = wide("Seleccionar ejecutable del juego");
+
+    let initial = initial_dir.map(|d| wide(d));
+    let initial_ptr = initial
+        .as_ref()
+        .map(|v| v.as_ptr())
+        .unwrap_or(std::ptr::null());
+
+    let lpstr_title = title_wide.as_ptr();
+    let def_ext_wide = wide("exe");
+    let lpstr_def_ext = def_ext_wide.as_ptr();
+
+    let mut ofn = OpenFileNameW {
+        l_struct_size: std::mem::size_of::<OpenFileNameW>() as u32,
+        hwnd_owner: hwnd as *mut std::ffi::c_void,
+        hinstance: std::ptr::null_mut(),
+        lpstr_filter: filter_wide.as_ptr(),
+        lpstr_custom_filter: std::ptr::null_mut(),
+        n_max_cust_filter: 0,
+        n_filter_index: 1,
+        lpstr_file: file_buf.as_mut_ptr(),
+        n_max_file: MAX as u32,
+        lpstr_file_title: std::ptr::null_mut(),
+        n_max_file_title: 0,
+        lpstr_initial_dir: initial_ptr,
+        lpstr_title,
+        flags: OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY,
+        n_file_offset: 0,
+        n_file_extension: 0,
+        lpstr_def_ext,
+        l_cust_data: std::ptr::null_mut(),
+        lpfn_hook: std::ptr::null_mut(),
+        lp_template_name: std::ptr::null(),
+        pv_reserved: std::ptr::null_mut(),
+        dw_reserved_context: 0,
+    };
+
+    if unsafe { GetOpenFileNameW(&mut ofn) } != 0 {
+        let s = String::from_utf16_lossy(&file_buf);
+        let end = s.find('\0').unwrap_or(s.len());
+        let s = &s[..end];
+        if !s.is_empty() {
+            return Some(s.to_string());
+        }
+    }
+    None
 }

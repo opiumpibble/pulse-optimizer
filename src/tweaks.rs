@@ -595,7 +595,10 @@ pub fn revert_tweak(id: &str, backup: &mut BackupStore) -> Result<usize, String>
         }
     }
     if !errors.is_empty() {
-        return Err(tr(crate::i18n::Tr::TweakRevertPartial).replace("{}", t.name).replace("{}", &errors.join("; ")).to_string());
+        return Err(tr(crate::i18n::Tr::TweakRevertPartial)
+            .replace("{}", t.name)
+            .replace("{}", &errors.join("; "))
+            .to_string());
     }
     Ok(restored)
 }
