@@ -1,11 +1,9 @@
-## Pulse Optimizer v1.2.2 — Language + Title bar fixes
+## Pulse Optimizer v1.2.2 — Language + Title bar fixes (rebuilt)
 
 ### 🐛 Fixed
-- **UI language truly forced to English**: The `GamingAdminRequiredDesc` entry in the `en` i18n map was accidentally in Spanish ("Algunas acciones..."). Now the English map uses English text, and Spanish stays in the `es` map. No Spanish text is shown when the app starts in English.
-- `main.rs` forces `i18n::init_language(Language::En)` at startup so the app always begins in English regardless of the Windows system language.
-
-### 📐 UI
-- **Title bar taller**: increased `TITLE_BAR_HEIGHT` from 44.0 to 56.0 for more vertical space in the custom borderless title bar.
+- **UI language truly forced to English**: `GamingAdminRequiredDesc` and `ServicesAdminRequired` in the `en` i18n map were accidentally in Spanish ("Requiere administrador"). Now both maps use proper English text ("Administrator required"), and Spanish stays in the `es` map only. No Spanish text is shown when the app starts in English.
+- **Title bar taller**: `TITLE_BAR_HEIGHT` changed from 44.0 to 64.0, and the panel now uses `.exact_size()` so the height actually takes effect.
+- `main.rs` forces `i18n::init_language(Language::En)` at startup so the app always begins in English regardless of Windows system language.
 
 ### 🆕 Services page (from v1.2.0)
 - Query service state (Running / Stopped) and start type (Automatic / Manual / Disabled).

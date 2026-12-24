@@ -56,7 +56,7 @@ pub enum Page {
 /// Ancho de la barra lateral (compartido con la barra de título).
 const SIDEBAR_WIDTH: f32 = 232.0;
 /// Alto de la barra de título personalizada.
-const TITLE_BAR_HEIGHT: f32 = 56.0;
+const TITLE_BAR_HEIGHT: f32 = 64.0;
 
 const NAV: [(Page, Tr, Icon); 9] = [
     (Page::Dashboard, Tr::NavDashboard, Icon::Grid),
@@ -1886,6 +1886,7 @@ impl eframe::App for App {
 
         // Barra de título personalizada (sustituye a la barra nativa de Windows).
         egui::Panel::top("pulse_titlebar")
+            .exact_size(TITLE_BAR_HEIGHT)
             .resizable(false)
             .frame(Frame::new().fill(p.card))
             .show(ui, |ui| {

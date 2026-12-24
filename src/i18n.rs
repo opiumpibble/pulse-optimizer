@@ -1544,7 +1544,7 @@ impl Translator {
             Tr::ServicesSubtitle,
             "Habilita o deshabilita servicios de Windows con etiquetas de riesgo y un preset Gamer.",
         );
-        en.insert(Tr::ServicesAdminRequired, "Requiere administrador");
+        en.insert(Tr::ServicesAdminRequired, "Administrator required");
         es.insert(Tr::ServicesAdminRequired, "Requiere administrador");
         en.insert(Tr::ServicesFilter, "Filter:");
         es.insert(Tr::ServicesFilter, "Filtrar:");
