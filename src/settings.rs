@@ -1,8 +1,9 @@
 //! Ajustes persistentes de la aplicación.
 
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use crate::backup::atomic_write;
 use crate::format::data_dir;
 use crate::i18n::Language;
 
@@ -56,7 +57,7 @@ impl Settings {
 
     pub fn save(&self) -> Result<(), String> {
         let txt = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        std::fs::write(Self::path(), txt)
-            .map_err(|e| format!("No se pudo guardar settings.json: {e}"))
+        atomic_write(Self::path().as_path(), txt.as_bytes())
+            .map_err(|e| format!("could not save settings.json: {e}"))
     }
 }

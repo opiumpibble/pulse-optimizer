@@ -17,6 +17,11 @@ pub fn page_gaming(app: &mut App, ui: &mut Ui) {
     let self_pid = std::process::id();
     let p = app.p; // Palette es Copy
 
+    // Notify once if a stale boost was recovered on startup.
+    if app.gaming.take_recovered() {
+        app.toast(tr(Tr::GamingRecovered), ToastKind::Info);
+    }
+
     // Todo el cuerpo de la pagina va dentro de un ScrollArea para poder bajar con la rueda.
     egui::ScrollArea::vertical().show(ui, |ui| {
         app.header(ui, tr(Tr::GamingTitle), tr(Tr::GamingSubtitle), |ui| {

@@ -364,6 +364,7 @@ pub enum Tr {
     GamingBgAppsDesc,
     GamingBgAppDefaultOn,
     GamingBgAppDefaultOff,
+    GamingRecovered,
 
     // Servicios
     NavServices,
@@ -1534,6 +1535,8 @@ impl Translator {
         es.insert(Tr::GamingBgAppDefaultOn, "activada por defecto");
         en.insert(Tr::GamingBgAppDefaultOff, "disabled by default");
         es.insert(Tr::GamingBgAppDefaultOff, "desactivada por defecto");
+        en.insert(Tr::GamingRecovered, "Previous game boost session was restored automatically.");
+        es.insert(Tr::GamingRecovered, "La sesión anterior de Modo Juego se restauró automáticamente.");
 
         // Servicios
         en.insert(Tr::NavServices, "Services");

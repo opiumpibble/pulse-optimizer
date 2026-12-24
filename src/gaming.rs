@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use winreg::enums::*;
 use winreg::RegKey;
 
+use crate::backup::atomic_write;
 use crate::format::{data_dir, now_unix};
 use crate::i18n::{current_language, Language};
 use crate::monitor::ProcInfo;
@@ -333,13 +334,14 @@ pub fn load_config() -> GamingConfig {
 
 pub fn save_config(cfg: &GamingConfig) -> Result<(), String> {
     let txt = serde_json::to_string_pretty(cfg).map_err(|e| e.to_string())?;
-    std::fs::write(config_path(), txt).map_err(|e| format!("gaming.json: {e}"))
+    atomic_write(config_path().as_path(), txt.as_bytes())
+        .map_err(|e| format!("gaming.json: {e}"))
 }
 
 fn save_persist(p: &BoostPersist) -> bool {
     serde_json::to_string_pretty(p)
         .ok()
-        .map(|txt| std::fs::write(persist_path(), txt).is_ok())
+        .map(|txt| atomic_write(persist_path().as_path(), txt.as_bytes()).is_ok())
         .unwrap_or(false)
 }
 
@@ -397,6 +399,14 @@ impl Gaming {
 
     pub fn save(&self) {
         let _ = save_config(&self.cfg);
+    }
+
+    /// Returns true if a stale boost was recovered on this load, and resets the flag
+    /// so the UI can show a one-time notification.
+    pub fn take_recovered(&mut self) -> bool {
+        let was_recovered = self.recovered;
+        self.recovered = false;
+        was_recovered
     }
 
     // ---- Gestión de juegos -------------------------------------------------
@@ -850,11 +860,18 @@ fn recover_stale() -> bool {
     let Ok(txt) = std::fs::read_to_string(&path) else {
         return false;
     };
-    if let Ok(st) = serde_json::from_str::<BoostPersist>(&txt) {
-        restore_persist(&st);
+    match serde_json::from_str::<BoostPersist>(&txt) {
+        Ok(st) => {
+            restore_persist(&st);
+            let _ = std::fs::remove_file(&path);
+            true
+        }
+        Err(_) => {
+            // Corrupted boost state file - remove it to prevent repeated failures.
+            let _ = std::fs::remove_file(&path);
+            false
+        }
     }
-    let _ = std::fs::remove_file(&path);
-    true
 }
 
 /// Deshace todos los cambios registrados en `st`.

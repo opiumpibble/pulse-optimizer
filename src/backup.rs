@@ -1,7 +1,7 @@
 //! Acceso al Registro de Windows y copias de seguridad para restaurar cambios.
 
 use std::borrow::Cow;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use winreg::enums::*;
@@ -78,6 +78,17 @@ pub fn str_to_type(s: &str) -> RegType {
     }
 }
 
+/// Writes content to a file atomically using a temp file + rename.
+/// This prevents corruption if the process crashes during write.
+pub fn atomic_write(path: &Path, content: &[u8]) -> Result<(), String> {
+    let temp_path = path.with_extension("tmp");
+    std::fs::write(&temp_path, content)
+        .map_err(|e| format!("failed to write temp file: {e}"))?;
+    std::fs::rename(&temp_path, path)
+        .map_err(|e| format!("failed to rename temp file: {e}"))?;
+    Ok(())
+}
+
 fn decode_sz(bytes: &[u8]) -> String {
     let mut units: Vec<u16> = bytes
         .chunks_exact(2)
@@ -124,7 +135,7 @@ pub fn write_reg(hive: Hive, path: &str, name: &str, data: &RegData) -> Result<(
     let root = RegKey::predef(hive.root());
     let (key, _) = root
         .create_subkey(path)
-        .map_err(|e| format!("no se pudo abrir/crear la clave ({e})"))?;
+        .map_err(|e| format!("could not open/create key ({e})"))?;
     match data {
         RegData::Dword(v) => key.set_value(name, v).map_err(|e| e.to_string()),
         RegData::Sz(s) => key.set_value(name, s).map_err(|e| e.to_string()),
@@ -164,7 +175,7 @@ pub fn restore_snapshot(
             let root = RegKey::predef(hive.root());
             let (key, _) = root
                 .create_subkey(path)
-                .map_err(|e| format!("no se pudo abrir/crear la clave ({e})"))?;
+                .map_err(|e| format!("could not open/create key ({e})"))?;
             let value = winreg::RegValue {
                 bytes: Cow::Borrowed(raw.bytes.as_slice()),
                 vtype: raw.vtype.clone(),
@@ -268,8 +279,8 @@ impl BackupStore {
 
     pub fn save(&self) -> Result<(), String> {
         let txt = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        std::fs::write(Self::path(), txt)
-            .map_err(|e| format!("No se pudo guardar backups.json: {e}"))
+        atomic_write(Self::path().as_path(), txt.as_bytes())
+            .map_err(|e| format!("could not save backups.json: {e}"))
     }
 
     fn entry_key(hive: Hive, path: &str, name: &str) -> String {
@@ -335,7 +346,7 @@ impl BackupStore {
     /// Restaura una entrada concreta.
     pub fn restore_entry(entry: &BackupEntry) -> Result<(), String> {
         let Some(hive) = Hive::from_short(&entry.hive) else {
-            return Err("entrada de copia con colmena desconocida".to_string());
+            return Err("backup entry with unknown hive".to_string());
         };
         let snap = Self::snapshot_of(entry);
         restore_snapshot(hive, &entry.path, &entry.name, snap.as_ref())

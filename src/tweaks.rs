@@ -434,12 +434,29 @@ fn tcp_changes() -> Vec<Change> {
             ("TCPNoDelay", 1u32),
             ("TcpDelAckTicks", 0u32),
         ] {
+            // Read current value so we can restore it on revert (not destructive delete).
+            let current = read_raw(Hive::Hklm, &path, name);
+            let revert = current.as_ref().and_then(|raw| {
+                let vt = raw.vtype.clone();
+                match vt {
+                    winreg::enums::REG_DWORD => {
+                        if raw.bytes.len() >= 4 {
+                            Some(RegData::Dword(u32::from_le_bytes([
+                                raw.bytes[0], raw.bytes[1], raw.bytes[2], raw.bytes[3],
+                            ])))
+                        } else {
+                            None
+                        }
+                    }
+                    _ => None,
+                }
+            });
             out.push(Change {
                 hive: Hive::Hklm,
                 path: path.clone(),
                 name: name.to_string(),
                 apply: RegData::Dword(value),
-                revert: None,
+                revert,
             });
         }
     }
@@ -557,6 +574,49 @@ pub fn apply_tweak(id: &str, backup: &mut BackupStore) -> Result<usize, String> 
     Ok(done.len())
 }
 
+/// Returns IDs of active tweaks that modify the same registry key+value as `tid`,
+/// indicating a potential conflict.
+pub fn conflicting_tweaks(tid: &str) -> Vec<&'static str> {
+    let Some(t) = find_tweak(tid) else {
+        return Vec::new();
+    };
+    let changes = t.resolved_changes();
+    let mut conflicts: Vec<&'static str> = Vec::new();
+    for other in all_tweaks() {
+        if other.id == tid {
+            continue;
+        }
+        if status(other) != TweakStatus::Active {
+            continue;
+        }
+        let other_changes = other.resolved_changes();
+        for ch in &changes {
+            for och in &other_changes {
+                if ch.hive == och.hive && ch.path == och.path && ch.name == och.name {
+                    conflicts.push(other.id);
+                    break;
+                }
+            }
+        }
+    }
+    conflicts
+}
+
+/// Applies a tweak with conflict detection. Returns an error if another active
+/// tweak modifies the same registry value.
+pub fn apply_tunsafe(id: &str, backup: &mut BackupStore) -> Result<usize, String> {
+    let conflicts = conflicting_tweaks(id);
+    if !conflicts.is_empty() {
+        let names: Vec<String> = conflicts.iter().map(|c| find_tweak(*c).map(|t| t.name.to_string()).unwrap_or_default()).collect();
+        return Err(format!(
+            "Conflict: '{}' overlaps with active tweak(s): {}",
+            id,
+            names.join(", ")
+        ));
+    }
+    apply_tweak(id, backup)
+}
+
 /// Reverts a tweak: restores original backups, and if missing, writes default revert values.
 pub fn revert_tweak(id: &str, backup: &mut BackupStore) -> Result<usize, String> {
     let Some(t) = find_tweak(id) else {
@@ -654,6 +714,7 @@ pub fn apply_profile(profile_id: &str, backup: &mut BackupStore) -> ProfileOutco
         outcome.failed.push("Unknown profile".to_string());
         return outcome;
     };
+    let mut applied_ids: Vec<&'static str> = Vec::new();
     for tid in profile.tweak_ids {
         let Some(t) = find_tweak(tid) else { continue };
         if status(t) == TweakStatus::Active {
@@ -665,8 +726,18 @@ pub fn apply_profile(profile_id: &str, backup: &mut BackupStore) -> ProfileOutco
             continue;
         }
         match apply_tweak(tid, backup) {
-            Ok(_) => outcome.applied += 1,
-            Err(e) => outcome.failed.push(e),
+            Ok(_) => {
+                outcome.applied += 1;
+                applied_ids.push(tid);
+            }
+            Err(e) => {
+                // Rollback previously applied tweaks in this profile.
+                for applied_id in applied_ids.iter().rev() {
+                    let _ = revert_tweak(applied_id, backup);
+                }
+                outcome.failed.push(e);
+                break;
+            }
         }
     }
     outcome

@@ -1,4 +1,4 @@
-//! Aplicación Pulse Optimizer: estado, navegación, canales en segundo plano y modales.
+//! Pulse Optimizer: state, navigation, background channels and modals.
 
 mod p_cleanup;
 mod p_dashboard;
@@ -53,9 +53,9 @@ pub enum Page {
     Settings,
 }
 
-/// Ancho de la barra lateral (compartido con la barra de título).
+/// Sidebar width (shared with title bar).
 const SIDEBAR_WIDTH: f32 = 232.0;
-/// Alto de la barra de título personalizada.
+/// Height of the custom title bar.
 const TITLE_BAR_HEIGHT: f32 = 48.0;
 
 const NAV: [(Page, Tr, Icon); 9] = [
@@ -174,7 +174,7 @@ pub enum NetOp {
 }
 
 // ---------------------------------------------------------------------------
-// Aplicación
+// Application
 // ---------------------------------------------------------------------------
 
 pub struct App {
@@ -188,7 +188,7 @@ pub struct App {
     pub backup: BackupStore,
     pub pending_page: Option<Page>,
 
-    // Historial de navegación (barra de título: atrás / adelante / historial)
+    // Navigation history (title bar: back / forward / history)
     history: Vec<Page>,
     history_idx: usize,
     history_open: bool,
@@ -204,7 +204,7 @@ pub struct App {
     cleanup_tx: Sender<CleanupMsg>,
     cleanup_rx: Receiver<CleanupMsg>,
 
-    // Optimización
+    // Optimization
     pub tweak_status: Vec<(&'static str, TweakStatus)>,
     pub tweak_cat: Option<Category>,
     pub active_plan: String,
@@ -224,11 +224,11 @@ pub struct App {
     // Juego / Modo Juego
     pub gaming: Gaming,
     pub gaming_last_poll: Instant,
-    /// Ruta de .exe seleccionada en el selector de archivos (pendiente de añadir).
+    /// Path of .exe selected in the file picker (pending to add).
     pub gaming_pick_exe: Option<String>,
-    /// ID del perfil en edición (modal).
+    /// ID of the profile being edited (modal).
     pub gaming_edit_id: Option<String>,
-    /// Copia del perfil en edición (para descartar cambios si se cancela).
+    /// Copy of the profile being edited (to discard changes if canceled).
     pub gaming_edit_draft: Option<GameProfile>,
 
     // Red
@@ -305,7 +305,7 @@ impl App {
             cleanup_rx,
             tweak_status: Vec::new(),
             tweak_cat: None,
-            active_plan: "Plan de energía de Windows".to_string(),
+            active_plan: "Windows Power Plan".to_string(),
             active_plan_kind: None,
             last_tweak_refresh: None,
             startup_entries: Vec::new(),
@@ -550,7 +550,7 @@ impl App {
     }
 
     // -----------------------------------------------------------------------
-    // Navegación y estado de páginas
+    // Navigation and page state
     // -----------------------------------------------------------------------
 
     fn go_to(&mut self, page: Page, ctx: &Context) {
@@ -573,7 +573,7 @@ impl App {
         }
     }
 
-    /// Navegación iniciada por el usuario: se registra en el historial.
+    /// User-initiated navigation: registered in history.
     fn navigate(&mut self, page: Page, ctx: &Context) {
         self.history_open = false;
         if self.page == page {
@@ -623,7 +623,7 @@ impl App {
     }
 
     pub fn ensure_gaming(&mut self) {
-        // Gaming::load() ya se ejecuta en App::new (incluye recuperación de boost huérfano).
+        // Gaming::load() already runs in App::new (includes orphaned boost recovery).
     }
 
     pub fn mark_tweaks_dirty(&mut self) {
@@ -813,7 +813,7 @@ impl App {
     }
 
     // -----------------------------------------------------------------------
-    // Limpieza: análisis y borrado en segundo plano
+    // Cleanup: analysis and cleaning in background
     // -----------------------------------------------------------------------
 
     pub fn start_scan(&mut self, ctx: &Context) {
@@ -914,7 +914,7 @@ impl App {
             .filter(|c| ids.contains(&c.def.id))
             .map(|c| c.files)
             .sum();
-        // Reiniciamos los contadores de las categorías elegidas para mostrar el progreso real.
+        // Restart counters for selected categories to show real progress.
         for c in &mut self.cu.cats {
             if ids.contains(&c.def.id) {
                 c.files = 0;
@@ -1220,14 +1220,13 @@ impl App {
         self.ram_rx = Some(rx);
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let mut before_sys = System::new().expect("inicializar sysinfo");
-            before_sys.refresh_memory();
-            let before = before_sys.available_memory();
+            let mut sys = System::new().expect("initialize sysinfo");
+            sys.refresh_memory();
+            let before = sys.available_memory();
             let trimmed = win::trim_working_sets(&procs, self_pid);
             std::thread::sleep(Duration::from_millis(200));
-            let mut after_sys = System::new().expect("inicializar sysinfo");
-            after_sys.refresh_memory();
-            let after = after_sys.available_memory();
+            sys.refresh_memory();
+            let after = sys.available_memory();
             let freed = after.saturating_sub(before);
             let _ = tx.send((trimmed, freed));
             ctx.request_repaint();
@@ -1339,7 +1338,7 @@ impl App {
             ctx.send_viewport_cmd(ViewportCommand::Close);
         } else {
             self.toast(
-                "No se pudo solicitar la elevación (UAC cancelado).",
+                "Could not request elevation (UAC canceled).",
                 ToastKind::Warn,
             );
         }
@@ -1354,12 +1353,12 @@ impl App {
     // -----------------------------------------------------------------------
 
     // -----------------------------------------------------------------------
-    // Barra de título personalizada (estilo Linear)
+    // Custom title bar (Linear style)
     // -----------------------------------------------------------------------
 
-    /// Barra superior sin decoración nativa: controles tipo macOS, atrás/adelante,
+    /// Top bar without native decoration: macOS-style controls, back/forward,
     /// historial y zona de arrastre. Ocupa todo el ancho; el separador vertical
-    /// continúa el borde derecho de la barra lateral.
+    /// continues the right border of the sidebar.
     fn title_bar_ui(&mut self, ui: &mut Ui, ctx: &Context) {
         let p = self.p;
         let bar = ui.max_rect();
@@ -1377,7 +1376,7 @@ impl App {
         let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
         let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
 
-        // Zona de arrastre: toda la barra. Los controles se registran después y
+        // Drag zone: entire bar. Controls registered after have priority in egui hit-test.
         // tienen prioridad en el hit-test de egui.
         let drag = ui.interact(bar, Id::new("pulse_titlebar_drag"), Sense::click_and_drag());
         if drag.drag_started_by(egui::PointerButton::Primary) {
@@ -1443,7 +1442,7 @@ impl App {
             ctx.send_viewport_cmd(cmd);
         }
 
-        // ---- Atrás / adelante / historial ----
+        // ---- Back / forward / history ----
         let btn_w = 28.0;
         let gap = 2.0;
         let group_right = bar.left() + SIDEBAR_WIDTH - 14.0;
@@ -1508,7 +1507,7 @@ impl App {
             self.nav_forward(ctx);
         }
 
-        // ---- Menú flotante de historial ----
+        // ---- Floating history menu ----
         let mut open = self.history_open && !clicked[0] && !clicked[1];
         if clicked[2] {
             open = !open;
@@ -1553,7 +1552,7 @@ impl App {
         }
     }
 
-    /// Fila del menú de historial: icono, nombre de página y marca de página actual.
+    /// History row: icon, page name, and current page marker.
     fn history_row(ui: &mut Ui, p: &Palette, icon: Icon, label: &str, current: bool) -> bool {
         let w = ui.available_width();
         let (rect, resp) = ui.allocate_exact_size(vec2(w, 30.0), Sense::click());
@@ -1839,9 +1838,11 @@ impl eframe::App for App {
         self.handle_other_msgs();
         let interval = Duration::from_secs(self.settings.refresh_secs.max(1));
         self.monitor.tick(interval);
-        ctx.request_repaint_after(Duration::from_millis(150));
+        // Request repaint at 1 second intervals (reduces CPU wakeups vs 150ms).
+        // Active monitoring and animations will request more frequent repaints as needed.
+        ctx.request_repaint_after(Duration::from_secs(1));
 
-        // Página activa: refrescos puntuales
+        // Active page: periodic refreshes
         if self.page == Page::Optimize {
             let due = self
                 .last_tweak_refresh
@@ -1852,8 +1853,8 @@ impl eframe::App for App {
             }
         }
 
-        // Detección de procesos de juego: auto-boost al entrar, auto-restore al salir.
-        // Se revisa cada segundo independientemente de la página activa.
+        // Game process detection: auto-boost on enter, auto-restore on exit.
+        // Review every second regardless of active page.
         if self.gaming_last_poll.elapsed() >= Duration::from_secs(1) {
             self.gaming_last_poll = Instant::now();
             let procs = &self.monitor.processes;
@@ -1861,7 +1862,7 @@ impl eframe::App for App {
             let is_admin = self.is_admin;
 
             if self.gaming.active {
-                // Si hay boost activo, comprobar si el juego ya no está ejecutándose.
+                // If boost active, check if the game is no longer running.
                 let still_running = self
                     .gaming
                     .game_pid
@@ -1881,7 +1882,7 @@ impl eframe::App for App {
                     }
                 }
             } else if self.gaming.cfg.auto_boost {
-                // Si no hay boost y el auto-boost está activado, buscar un juego.
+                // If no boost and auto-boost is enabled, search for a game.
                 if let Some((profile, pid)) = detect_game_process(&self.gaming.cfg.games, &procs) {
                     if self
                         .gaming
@@ -1914,7 +1915,7 @@ impl eframe::App for App {
 
         let p = self.p;
 
-        // Barra de título personalizada (sustituye a la barra nativa de Windows).
+        // Custom title bar (replaces native Windows title bar).
         egui::Panel::top("pulse_titlebar")
             .exact_size(TITLE_BAR_HEIGHT)
             .resizable(false)
@@ -1980,11 +1981,11 @@ impl eframe::App for App {
 }
 
 // ---------------------------------------------------------------------------
-// Utilidades compartidas por las páginas
+// Utilities shared by pages
 // ---------------------------------------------------------------------------
 
 impl App {
-    /// Cabecera de página con botones a la derecha.
+    /// Page header with buttons on the right.
     pub(crate) fn header(
         &self,
         ui: &mut Ui,
@@ -2029,8 +2030,8 @@ pub fn backup_date(ts: u64) -> String {
     format_unix_date(ts)
 }
 
-/// Texto del menú para una página.
-/// Etiqueta e icono de navegación de una página (para el historial).
+/// Menu text for a page.
+/// Label and navigation icon of a page (for history).
 pub fn page_nav(page: Page) -> (&'static str, Icon) {
     NAV.iter()
         .find(|(pg, _, _)| *pg == page)

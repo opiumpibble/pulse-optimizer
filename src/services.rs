@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use winreg::enums::*;
 use winreg::RegKey;
 
+use crate::backup::atomic_write;
 use crate::format::{data_dir, now_unix};
 use crate::i18n::{current_language, Language};
 use crate::win;
@@ -167,6 +168,8 @@ pub struct PresetOutcome {
 pub struct ServicesConfig {
     /// service_name -> start_type original (antes de que Pulse lo cambiara).
     pub original_start_types: HashMap<String, u32>,
+    /// Servicios que estaban ejecutándose y fueron detenidos por Pulse (para reiniciarlos al revertir).
+    pub stopped_services: Vec<String>,
     /// Servicios que el usuario ha desactivado manualmente (para revertir luego).
     pub disabled_by_user: Vec<String>,
 }
@@ -185,7 +188,7 @@ impl ServicesConfig {
     pub fn save(&self) {
         let _ = std::fs::create_dir_all(data_dir());
         let txt = serde_json::to_string_pretty(self).unwrap_or_default();
-        let _ = std::fs::write(config_path(), txt);
+        let _ = atomic_write(config_path().as_path(), txt.as_bytes());
     }
 }
 
@@ -622,6 +625,7 @@ pub fn apply_gamer_preset(is_admin: bool) -> PresetOutcome {
         // Detener si está corriendo.
         if state.is_running() {
             let _ = stop(s.service_name);
+            cfg.stopped_services.push(s.service_name.to_string());
         }
         applied += 1;
     }
@@ -635,7 +639,8 @@ pub fn apply_gamer_preset(is_admin: bool) -> PresetOutcome {
     }
 }
 
-/// Revierte todos los cambios hechos por Pulse a los servicios (restaura tipos de inicio originales).
+/// Revierte todos los cambios hechos por Pulse a los servicios (restaura tipos de inicio originales
+/// y reinicia servicios que fueron detenidos).
 pub fn revert_all(is_admin: bool) -> (usize, usize) {
     let mut restored = 0usize;
     let mut skipped = 0usize;
@@ -644,7 +649,9 @@ pub fn revert_all(is_admin: bool) -> (usize, usize) {
         return (0, 0);
     }
 
-    let cfg = ServicesConfig::load();
+    let mut cfg = ServicesConfig::load();
+
+    // Primero restaurar los tipos de inicio originales.
     for (service_name, original_start) in &cfg.original_start_types {
         let start = StartType::from_u32(*original_start);
         match set_start_type(service_name, start) {
@@ -652,6 +659,17 @@ pub fn revert_all(is_admin: bool) -> (usize, usize) {
             Err(_) => skipped += 1,
         }
     }
+
+    // Luego reiniciar los servicios que estaban ejecutándose y fueron detenidos.
+    let stopped = std::mem::take(&mut cfg.stopped_services);
+    for service_name in stopped {
+        match start(&service_name) {
+            Ok(()) => restored += 1,
+            Err(_) => skipped += 1,
+        }
+    }
+
+    cfg.save();
     (restored, skipped)
 }
 

@@ -7,6 +7,8 @@ on:
     branches: [ main ]
   release:
     types: [ published ]
+  schedule:
+    - cron: '0 0 * * 0'  # Weekly security scan
 
 env:
   CARGO_TERM_COLOR: always
@@ -16,20 +18,21 @@ jobs:
     name: Build & Test
     runs-on: windows-latest
     permissions:
-      contents: write
+      contents: read
+      security-events: write
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.1.1
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.75.0
         with:
           toolchain: stable
           components: rustfmt, clippy
 
       - name: Cache cargo dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@v2.7.3
         with:
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
@@ -47,11 +50,53 @@ jobs:
 
       - name: Upload binary artifact
         if: github.event_name == 'release'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.3.1
         with:
           name: pulse-optimizer-windows
           path: target/release/pulse-optimizer.exe
           retention-days: 30
+
+  codeql:
+    name: CodeQL Security Scan
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4.1.1
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3.22.9
+        with:
+          languages: ${{ matrix.language }}
+        fail-on: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@1.75.0
+        with:
+          toolchain: stable
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3.22.9
+        fail-on: false
+
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4.1.1
+
+      - name: Dependency Review
+        uses: actions/dependency-review-action@v3.0.2
 
   release:
     name: Attach binary to release
@@ -60,15 +105,16 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write
+
     steps:
       - name: Download artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v4.1.7
         with:
           name: pulse-optimizer-windows
           path: artifacts
 
       - name: Upload to release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v2.0.0
         with:
           files: artifacts/pulse-optimizer.exe
         env:
