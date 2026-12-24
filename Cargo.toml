@@ -1,6 +1,6 @@
 [package]
 name = "pulse-optimizer"
-version = "1.2.0"
+version = "1.2.1"
 edition = "2021"
 description = "Pulse Optimizer: Windows 10 PC optimizer with modern UI, written in Rust (egui)."
 license = "MIT"

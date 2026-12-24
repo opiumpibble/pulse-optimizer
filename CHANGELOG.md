@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-24
+
+### Fixed
+- **Services page now scrollable**: wrapped the whole page body in `ScrollArea::vertical()` so the mouse wheel works and all services are reachable.
+- **UI language forced to English**: `main.rs` initializes i18n to `Language::En` so the app always starts in English regardless of the Windows system language. No Spanish text is hardcoded anywhere in the Services page.
+
 ## [1.2.0] - 2026-12-24
 
 ### Added
