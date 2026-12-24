@@ -262,7 +262,7 @@ fn do_manual_boost(
             format!(
                 "{} {}",
                 tr(Tr::GamingBoostActive),
-                app.gaming.game_name.as_deref().unwrap_or("juego")
+                app.gaming.game_name.as_deref().unwrap_or("game")
             ),
             ToastKind::Success,
         );
@@ -791,12 +791,14 @@ fn edit_profile_modal(app: &mut App, ui: &mut Ui) {
 
             // Botones.
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if widgets::button(ui, &app.p, "Cancelar", None, BtnKind::Secondary, true).clicked()
+                if widgets::button(ui, &app.p, tr(Tr::Cancel), None, BtnKind::Secondary, true)
+                    .clicked()
                 {
                     closed = true;
                 }
                 ui.add_space(8.0);
-                if widgets::button(ui, &app.p, "Guardar", None, BtnKind::Primary, true).clicked() {
+                if widgets::button(ui, &app.p, tr(Tr::Save), None, BtnKind::Primary, true).clicked()
+                {
                     if let Some(g) = app.gaming.cfg.games.iter_mut().find(|g| g.id == edit_id) {
                         *g = draft;
                         app.gaming.save();
