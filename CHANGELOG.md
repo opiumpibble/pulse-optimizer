@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-24
+
+### Added
+- **Atomic file writes**: all JSON config files (settings.json, backups.json,
+  gaming.json, services.json, boost_state.json) now use temp-file + rename
+  to prevent corruption on crash during write
+- **Gaming Mode recovery**: stale boost state is recovered on startup with
+  user notification; corrupted boost_state.json is handled gracefully
+- **Services revert**: revert_all() now restarts services that were stopped
+  by the Gamer preset, not just restores start types
+- **Tweak conflict detection**: new conflicting_tweaks() and apply_tunsafe()
+  prevent applying tweaks that overlap with active tweaks
+- **Profile rollback**: apply_profile() rolls back previously applied tweaks
+  if a later tweak in the profile fails
+- **TCP tweak revert**: saves original values instead of destructive delete
+
+### Fixed
+- **Backup reliability**: BackupStore::save() uses atomic writes
+- **Registry safety**: Spanish error messages replaced with English
+- **AMOLED persistence**: set_accent() respects appearance_style (no longer
+  reverts to Dark when changing accent color)
+- **Title bar**: TITLE_BAR_HEIGHT at 48px with exact_size() enforcement
+
+### CI/CD
+- All GitHub Actions pinned to specific versions
+- Added CodeQL security scanning
+- Added Dependency Review
+- Weekly scheduled security scans
+
+### Performance
+- UI repaint interval: 150ms → 1000ms
+- Removed duplicate System::new() in free_ram thread
+
 ## [1.2.5] - 2026-12-24
 
 ### Fixed
