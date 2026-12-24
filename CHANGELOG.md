@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.5] - 2026-12-24
+
+### Fixed
+- **AMOLED persists when changing accent color**: `set_accent` now respects the current `appearance_style` and recreates the AMOLED palette instead of always falling back to Dark.
+- **Toast text in English**: accent change notification now says "Accent color" instead of Spanish.
+
 ## [1.2.4] - 2026-12-24
 
 ### Added

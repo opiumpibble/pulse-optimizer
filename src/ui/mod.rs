@@ -1299,11 +1299,15 @@ impl App {
         let idx = idx % ACCENTS.len();
         self.accent_idx = idx;
         self.settings.accent = idx;
-        self.p = Palette::new(idx);
+        self.p = if self.settings.appearance_style == 1 {
+            Palette::new_amoled(idx)
+        } else {
+            Palette::new(idx)
+        };
         theme::apply_style(ctx, &self.p);
         let _ = self.settings.save();
         self.toast(
-            format!("Color de acento: {}", ACCENTS[idx].name()),
+            format!("Accent color: {}", ACCENTS[idx].name()),
             ToastKind::Info,
         );
     }
