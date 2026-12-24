@@ -40,6 +40,7 @@ pub enum Icon {
     Lock,
     Info,
     Gauge,
+    Gamepad,
 }
 
 pub fn paint_icon(painter: &Painter, rect: Rect, kind: Icon, color: Color32, weight: f32) {
@@ -331,6 +332,34 @@ pub fn paint_icon(painter: &Painter, rect: Rect, kind: Icon, color: Color32, wei
                 (12.0 + 6.2 * a.cos(), 13.0 + 6.2 * a.sin()),
             ]));
             shapes.push(dot(12.0, 13.0, 1.6));
+        }
+        Icon::Gamepad => {
+            // Cuerpo del mando
+            shapes.push(Shape::rect_stroke(
+                Rect::from_two_pos(p(4.0, 6.0), p(20.0, 18.0)),
+                CornerRadius::same(3),
+                stroke,
+                StrokeKind::Inside,
+            ));
+            // Sticks analógicos
+            shapes.push(circle(8.0, 9.0, 2.6));
+            shapes.push(circle(16.0, 15.0, 2.6));
+            // Botones derecho (diamante)
+            shapes.push(line(&[
+                (18.0, 10.0),
+                (20.0, 12.0),
+                (18.0, 14.0),
+                (16.0, 12.0),
+                (18.0, 10.0),
+            ]));
+            shapes.push(dot(18.0, 10.0, 1.2));
+            shapes.push(dot(20.0, 12.0, 1.2));
+            shapes.push(dot(18.0, 14.0, 1.2));
+            shapes.push(dot(16.0, 12.0, 1.2));
+            // D-pad izquierdo
+            shapes.push(line(&[(6.0, 12.0), (8.0, 12.0)]));
+            shapes.push(line(&[(6.0, 10.0), (6.0, 14.0)]));
+            shapes.push(dot(6.0, 12.0, 1.0));
         }
     }
     painter.extend(shapes);

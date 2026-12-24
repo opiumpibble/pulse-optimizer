@@ -17,10 +17,8 @@
     --accent: #0071e3;
     --accent-hover: #0077ed;
     --accent-bg: rgba(0, 113, 227, 0.1);
-    --success: #30d158;
-    --danger: #ff453a;
-    --radius: 22px;
-    --shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    --radius: 24px;
+    --shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
     --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.08);
     --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -44,40 +42,92 @@
 
   img { max-width: 100%; display: block; }
 
-  /* ===== Utilities ===== */
-  .container {
+  /* ===== Navbar ===== */
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .navbar .container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
     max-width: 1024px;
     margin: 0 auto;
     padding: 0 24px;
   }
 
-  .section {
-    padding: 96px 0;
-    position: relative;
-  }
-
-  .section-header {
-    text-align: center;
-    max-width: 720px;
-    margin: 0 auto 72px;
-  }
-
-  .section-header h2 {
+  .brand {
     font-family: var(--font-display);
-    font-size: clamp(2rem, 4vw, 3rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    margin-bottom: 20px;
-    color: var(--text-primary);
-  }
-
-  .section-header p {
     font-size: 1.25rem;
-    color: var(--text-secondary);
-    font-weight: 400;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
   }
 
-  .tag {
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+  }
+
+  .nav-links a {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    transition: var(--transition);
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  .nav-download {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: var(--accent);
+    color: #ffffff;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    min-height: 36px;
+    transition: var(--transition);
+  }
+
+  .nav-download:hover {
+    background: var(--accent-hover);
+    transform: translateY(-1px);
+  }
+
+  /* ===== Hero ===== */
+  .hero {
+    padding: 110px 0 90px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: "";
+    position: absolute;
+    top: -10%; left: 50%;
+    transform: translateX(-50%);
+    width: 900px; height: 900px;
+    background: radial-gradient(circle, rgba(0, 113, 227, 0.04), transparent 60%);
+    z-index: 0;
+    pointer-events: none;
+    border-radius: 50%;
+  }
+
+  .hero .container { position: relative; z-index: 2; }
+
+  .hero .badge {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -88,32 +138,9 @@
     font-size: 0.85rem;
     color: var(--text-tertiary);
     font-weight: 500;
-    margin-bottom: 24px;
+    margin-bottom: 32px;
     backdrop-filter: blur(10px);
   }
-
-  /* ===== Hero ===== */
-  .hero {
-    padding: 120px 0 100px;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .hero::before {
-    content: "";
-    position: absolute;
-    top: -10%; left: 50%;
-    transform: translateX(-50%);
-    width: 800px; height: 800px;
-    background: radial-gradient(circle, rgba(0, 113, 227, 0.06), transparent 60%);
-    z-index: 0;
-    pointer-events: none;
-    border-radius: 50%;
-  }
-
-  .hero .container { position: relative; z-index: 2; text-align: center; }
-
-  .hero .tag { margin: 0 auto 32px; }
 
   .hero h1 {
     font-family: var(--font-display);
@@ -199,66 +226,148 @@
     font-weight: 400;
   }
 
-  /* ===== Features ===== */
+  /* ===== Features Showcase ===== */
+  .showcase {
+    padding: 100px 0;
+  }
+
+  .showcase .container {
+    max-width: 1024px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    align-items: center;
+  }
+
+  .showcase-content h2 {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .showcase-content p {
+    color: var(--text-secondary);
+    margin-bottom: 32px;
+    font-size: 1.1rem;
+    font-weight: 400;
+    line-height: 1.7;
+  }
+
+  .showcase-actions {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .showcase-visual {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-tertiary);
+    font-size: 1.1rem;
+    font-weight: 500;
+  }
+
+  /* ===== Explore Features Grid ===== */
+  .features-section {
+    padding: 100px 0;
+    background: var(--bg-secondary);
+  }
+
+  .features-section .container {
+    max-width: 1024px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .section-header {
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto 72px;
+  }
+
+  .section-header h2 {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .section-header p {
+    font-size: 1.15rem;
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+
   .features-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 24px;
   }
 
   .feature-card {
-    background: var(--bg-secondary);
+    background: var(--bg);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 40px 32px;
+    padding: 32px 28px;
     transition: var(--transition);
-    backdrop-filter: blur(10px);
   }
 
   .feature-card:hover {
     border-color: var(--accent);
-    background: var(--bg);
     transform: translateY(-2px);
     box-shadow: var(--shadow-hover);
   }
 
   .feature-icon {
-    width: 56px; height: 56px;
+    width: 52px; height: 52px;
     background: var(--accent-bg);
-    border-radius: 16px;
+    border-radius: 14px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
     color: var(--accent);
   }
 
-  .feature-icon svg { width: 28px; height: 28px; fill: currentColor; }
+  .feature-icon svg { width: 26px; height: 26px; fill: currentColor; }
 
   .feature-card h3 {
     font-family: var(--font-display);
-    font-size: 1.35rem;
+    font-size: 1.25rem;
     font-weight: 700;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     color: var(--text-primary);
   }
 
   .feature-card p {
-    font-size: 1rem;
+    font-size: 0.95rem;
     color: var(--text-secondary);
     line-height: 1.7;
     font-weight: 400;
   }
 
-  /* ===== Download spotlight ===== */
+  /* ===== Download Spotlight ===== */
   .download-spotlight {
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    border-radius: 32px;
-    padding: 72px 40px;
+    padding: 100px 0;
     text-align: center;
-    position: relative;
-    overflow: hidden;
+  }
+
+  .download-spotlight .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 24px;
   }
 
   .download-spotlight h2 {
@@ -309,7 +418,7 @@
   }
 
   .file-info code {
-    background: var(--bg-secondary);
+    background: var(--bg-tertiary);
     padding: 2px 8px;
     border-radius: 6px;
     border: 1px solid var(--border);
@@ -318,55 +427,76 @@
     color: var(--text-primary);
   }
 
-  /* ===== Tech stack ===== */
-  .tech-grid {
-    display: flex;
-    justify-content: center;
-    gap: 20px;
-    flex-wrap: wrap;
-  }
-
-  .tech-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 24px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    color: var(--text-secondary);
-    font-size: 0.95rem;
-    font-weight: 500;
-    transition: var(--transition);
-  }
-
-  .tech-item:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  .tech-item svg { width: 20px; height: 20px; fill: currentColor; }
-
   /* ===== Footer ===== */
   footer {
-    padding: 64px 0 32px;
+    padding: 80px 0 40px;
     border-top: 1px solid var(--border);
     color: var(--text-tertiary);
     font-size: 0.85rem;
-    text-align: center;
   }
 
-  footer .container { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  footer .container {
+    max-width: 1024px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 40px;
+  }
 
   footer .brand {
-    font-size: 1.1rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
     font-weight: 700;
     color: var(--text-primary);
-    margin-bottom: 6px;
+    margin-bottom: 16px;
   }
 
-  footer a { color: var(--accent); font-weight: 500; }
-  footer a:hover { text-decoration: underline; }
+  footer .brand-desc {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+
+  footer .footer-col h4 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 20px;
+    letter-spacing: -0.01em;
+  }
+
+  footer .footer-col ul { list-style: none; }
+
+  footer .footer-col li { margin-bottom: 14px; }
+
+  footer .footer-col a {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    font-weight: 400;
+    transition: var(--transition);
+  }
+
+  footer .footer-col a:hover { color: var(--accent); }
+
+  .footer-bottom {
+    margin-top: 64px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.8rem;
+    color: var(--text-tertiary);
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+  }
 
   .divider {
     width: 4px; height: 4px;
@@ -375,20 +505,42 @@
   }
 
   /* ===== Responsive ===== */
-  @media (max-width: 768px) {
+  @media (max-width: 900px) {
+    .showcase .container { grid-template-columns: 1fr; gap: 40px; text-align: center; }
+    .showcase-actions { justify-content: center; }
+    footer .container { grid-template-columns: 1fr 1fr; gap: 32px; }
+  }
+
+  @media (max-width: 640px) {
+    .nav-links { display: none; }
     .hero-actions { flex-direction: column; align-items: center; }
-    .btn { width: 100%; max-width: 320px; }
-    .download-spotlight { padding: 48px 24px; }
-    .section { padding: 72px 0; }
+    .btn { width: 100%; max-width: 300px; }
+    footer .container { grid-template-columns: 1fr; gap: 32px; }
+    .footer-links { flex-direction: column; gap: 12px; align-items: flex-start; }
   }
 </style>
 </head>
 <body>
 
+<!-- ===== NAVBAR ===== -->
+<nav class="navbar">
+  <div class="container">
+    <div class="brand">Pulse Optimizer</div>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="https://github.com/opiumpibble/pulse-optimizer/releases/latest">Download</a>
+      <a href="https://github.com/opiumpibble/pulse-optimizer">GitHub</a>
+    </div>
+    <a href="https://github.com/opiumpibble/pulse-optimizer/releases/latest" class="nav-download">
+      Download .exe
+    </a>
+  </div>
+</nav>
+
 <!-- ===== HERO ===== -->
 <section class="hero">
   <div class="container">
-    <div class="tag">Windows 10 · Rust · Free</div>
+    <div class="badge">Windows 10 · Rust · Free</div>
     <h1>Pulse Optimizer<span class="accent">.</span></h1>
     <p>A modern, lightweight system optimizer for Windows 10. Built with Rust and egui. Clean, tweak, and take full control of your PC.</p>
     <div class="hero-actions">
@@ -407,11 +559,29 @@
   </div>
 </section>
 
-<!-- ===== FEATURES ===== -->
-<section class="section">
+<!-- ===== FEATURES SHOWCASE ===== -->
+<section class="showcase" id="features">
+  <div class="container">
+    <div class="showcase-content">
+      <h2>Boost your PC's performance</h2>
+      <p>Optimize system responsiveness, clean up bloat, and manage Windows settings from one modern app.</p>
+      <div class="showcase-actions">
+        <a href="https://github.com/opiumpibble/pulse-optimizer/releases/latest" class="btn btn-primary">
+          Download .exe
+        </a>
+      </div>
+    </div>
+    <div class="showcase-visual">
+      App preview
+    </div>
+  </div>
+</section>
+
+<!-- ===== EXPLORE FEATURES GRID ===== -->
+<section class="features-section">
   <div class="container">
     <div class="section-header">
-      <h2>Everything you need in one app</h2>
+      <h2>Explore all Pulse features</h2>
       <p>Powerful system tools designed to be fast, safe, and easy to use.</p>
     </div>
     <div class="features-grid">
@@ -462,46 +632,16 @@
 </section>
 
 <!-- ===== DOWNLOAD SPOTLIGHT ===== -->
-<section class="section">
+<section class="download-spotlight">
   <div class="container">
-    <div class="download-spotlight">
-      <h2>Download Pulse Optimizer</h2>
-      <p>Get the latest compiled version for Windows 10 directly from the official releases.</p>
-      <a href="https://github.com/opiumpibble/pulse-optimizer/releases/latest" class="download-link">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Download .exe (Latest Version)
-      </a>
-      <div class="file-info">
-        File: <code>pulse-optimizer.exe</code> · ~8 MB · Windows 10 64-bit
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ===== TECH STACK ===== -->
-<section class="section" style="padding-top: 64px; padding-bottom: 64px;">
-  <div class="container">
-    <div class="section-header">
-      <h2>Built with modern tools</h2>
-      <p>Open-source technology you can trust.</p>
-    </div>
-    <div class="tech-grid">
-      <div class="tech-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18"/><path d="M12 3v18"/><path d="M19 3v18"/><path d="M5 21l8-6 8 6"/></svg>
-        Rust
-      </div>
-      <div class="tech-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="16" rx="2" ry="2"/><line x1="7" y1="11" x2="7" y2="11.01"/><line x1="7" y1="21" x2="7" y2="21.01"/><line x1="12" y1="11" x2="12" y2="11.01"/><line x1="12" y1="16" x2="12" y2="16.01"/><line x1="12" y1="21" x2="12" y2="21.01"/><line x1="17" y1="11" x2="17" y2="11.01"/><line x1="17" y1="14" x2="17" y2="14.01"/><line x1="17" y1="21" x2="17" y2="21.01"/></svg>
-        egui UI
-      </div>
-      <div class="tech-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-1.42-1.42l3-3A5.02 5.02 0 0 0 21 12c0 2.61-1.95 4.77-4.46 5"/></svg>
-        MIT License
-      </div>
-      <div class="tech-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 20v-6a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v6"/><path d="M14 2v4a6 6 0 0 1 6 6v4"/><path d="M11 14a6 6 0 0 0-6 6h4"/></svg>
-        GitHub
-      </div>
+    <h2>Download Pulse Optimizer</h2>
+    <p>Get the latest compiled version for Windows 10 directly from the official releases.</p>
+    <a href="https://github.com/opiumpibble/pulse-optimizer/releases/latest" class="download-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download .exe (Latest Version)
+    </a>
+    <div class="file-info">
+      File: <code>pulse-optimizer.exe</code> · ~8 MB · Windows 10 64-bit
     </div>
   </div>
 </section>
@@ -509,16 +649,39 @@
 <!-- ===== FOOTER ===== -->
 <footer>
   <div class="container">
-    <div class="brand">Pulse Optimizer</div>
-    <div style="display: flex; align-items: center; gap: 10px; justify-content: center; flex-wrap: wrap;">
-      <a href="https://github.com/opiumpibble/pulse-optimizer">Repository</a>
-      <span class="divider"></span>
-      <a href="https://github.com/opiumpibble/pulse-optimizer/releases">Releases</a>
-      <span class="divider"></span>
-      <a href="https://github.com/opiumpibble/pulse-optimizer/issues">Report an Issue</a>
+    <div class="footer-col">
+      <div class="brand">Pulse Optimizer</div>
+      <div class="brand-desc">A modern system optimizer for Windows 10, built with Rust and egui.</div>
     </div>
-    <p style="margin-top: 16px; font-size: 0.8rem; color: var(--text-tertiary);">Made with ❤️ in Argentina</p>
-    <p style="font-size: 0.8rem; color: var(--text-tertiary);">by opiumpibble (Lekins)</p>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <ul>
+        <li><a href="https://github.com/opiumpibble/pulse-optimizer/releases/latest">Download</a></li>
+        <li><a href="https://github.com/opiumpibble/pulse-optimizer/releases">Releases</a></li>
+        <li><a href="https://github.com/opiumpibble/pulse-optimizer">GitHub</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Resources</h4>
+      <ul>
+        <li><a href="https://github.com/opiumpibble/pulse-optimizer/issues">Report an Issue</a></li>
+        <li><a href="https://github.com/opiumpibble/pulse-optimizer/discussions">Discussions</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <ul>
+        <li><a href="https://github.com/opiumpibble/pulse-optimizer/blob/main/LICENSE">MIT License</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-links">
+      <span>Made with ❤️ in Argentina</span>
+      <span class="divider"></span>
+      <span>by opiumpibble (Lekins)</span>
+    </div>
+    <p style="font-size: 0.75rem; color: var(--text-tertiary);">© 2026 Pulse Optimizer</p>
   </div>
 </footer>
 

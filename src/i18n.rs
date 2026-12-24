@@ -301,6 +301,70 @@ pub enum Tr {
     DnsBenchNoResponse,
     DnsBenchNote,
 
+    // Juego / Modo Juego
+    NavGaming,
+    GamingTitle,
+    GamingSubtitle,
+    GamingMode,
+    GamingModeDesc,
+    GamingAutoBoost,
+    GamingAutoBoostDesc,
+    GamingBoostBtn,
+    GamingStopBtn,
+    GamingBoostActive,
+    GamingSessionEnded,
+    GamingStatus,
+    GamingStatusActive,
+    GamingStatusInactive,
+    GamingAppliedActions,
+    GamingPowerPlan,
+    GamingPowerPlanDesc,
+    GamingPriority,
+    GamingPriorityDesc,
+    GamingAffinity,
+    GamingAffinityDesc,
+    GamingPurgeStandby,
+    GamingPurgeStandbyDesc,
+    GamingMuteNotifications,
+    GamingMuteNotificationsDesc,
+    GamingPauseUpdates,
+    GamingPauseUpdatesDesc,
+    GamingSuspendBg,
+    GamingSuspendBgDesc,
+    GamingTimerResolution,
+    GamingTimerResolutionDesc,
+    GamingMyGames,
+    GamingMyGamesSubtitle,
+    GamingAddGame,
+    GamingAddGameDesc,
+    GamingManualExe,
+    GamingManualExeDesc,
+    GamingSource,
+    GamingSourceSteam,
+    GamingSourceEpic,
+    GamingSourceManual,
+    GamingEnabled,
+    GamingLaunch,
+    GamingEditProfile,
+    GamingRemove,
+    GamingRemoveConfirm,
+    GamingRescan,
+    GamingRescanDesc,
+    GamingIgnored,
+    GamingRestoreRemoved,
+    GamingNoGames,
+    GamingNoGamesDesc,
+    GamingLastSession,
+    GamingLastSessionDesc,
+    GamingDuration,
+    GamingActionsApplied,
+    GamingAdminRequired,
+    GamingAdminRequiredDesc,
+    GamingBgApps,
+    GamingBgAppsDesc,
+    GamingBgAppDefaultOn,
+    GamingBgAppDefaultOff,
+
     // Settings
     SettingsTitle,
     SettingsSubtitle,
@@ -1219,6 +1283,244 @@ impl Translator {
         en.insert(Tr::DnsBenchNote, "Faster DNS doesn't increase your connection speed, but reduces the wait when opening pages. Test uses real A queries to www.microsoft.com.");
         es.insert(Tr::DnsBenchNote, "Un DNS más rápido no aumenta la velocidad de tu conexión, pero reduce el tiempo de espera al abrir páginas. La prueba usa consultas A reales a www.microsoft.com.");
 
+        // Juego / Modo Juego
+        en.insert(Tr::NavGaming, "Gaming");
+        es.insert(Tr::NavGaming, "Juego");
+
+        en.insert(Tr::GamingTitle, "Modo Juego");
+        es.insert(Tr::GamingTitle, "Modo Juego");
+        en.insert(
+            Tr::GamingSubtitle,
+            "Optimiza tu sistema al jugar y restaura todo al terminar.",
+        );
+        es.insert(
+            Tr::GamingSubtitle,
+            "Optimiza tu sistema al jugar y restaura todo al terminar.",
+        );
+
+        en.insert(Tr::GamingMode, "Modo Juego");
+        es.insert(Tr::GamingMode, "Modo Juego");
+        en.insert(
+            Tr::GamingModeDesc,
+            "Aplica un boost temporal al detectar un juego y lo deshace al cerrarlo.",
+        );
+        es.insert(
+            Tr::GamingModeDesc,
+            "Aplica un boost temporal al detectar un juego y lo deshace al cerrarlo.",
+        );
+        en.insert(Tr::GamingAutoBoost, "Auto-boost");
+        es.insert(Tr::GamingAutoBoost, "Auto-boost");
+        en.insert(
+            Tr::GamingAutoBoostDesc,
+            "Detecta automáticamente cuando inicias un juego y aplica/restaura el boost.",
+        );
+        es.insert(
+            Tr::GamingAutoBoostDesc,
+            "Detecta automáticamente cuando inicias un juego y aplica/restaura el boost.",
+        );
+        en.insert(Tr::GamingBoostBtn, "Activar boost");
+        es.insert(Tr::GamingBoostBtn, "Activar boost");
+        en.insert(Tr::GamingStopBtn, "Detener y restaurar");
+        es.insert(Tr::GamingStopBtn, "Detener y restaurar");
+        en.insert(Tr::GamingBoostActive, "Boost activo para:");
+        es.insert(Tr::GamingBoostActive, "Boost activo para:");
+        en.insert(Tr::GamingSessionEnded, "Sesión terminada:");
+        es.insert(Tr::GamingSessionEnded, "Sesión terminada:");
+        en.insert(Tr::GamingStatus, "Estado");
+        es.insert(Tr::GamingStatus, "Estado");
+        en.insert(Tr::GamingStatusActive, "Activo");
+        es.insert(Tr::GamingStatusActive, "Activo");
+        en.insert(Tr::GamingStatusInactive, "Inactivo");
+        es.insert(Tr::GamingStatusInactive, "Inactivo");
+        en.insert(Tr::GamingAppliedActions, "Acciones aplicadas");
+        es.insert(Tr::GamingAppliedActions, "Acciones aplicadas");
+        en.insert(Tr::GamingPowerPlan, "Plan de energía");
+        es.insert(Tr::GamingPowerPlan, "Plan de energía");
+        en.insert(
+            Tr::GamingPowerPlanDesc,
+            "Pone Alto rendimiento / Máximo rendimiento durante la sesión.",
+        );
+        es.insert(
+            Tr::GamingPowerPlanDesc,
+            "Pone Alto rendimiento / Máximo rendimiento durante la sesión.",
+        );
+        en.insert(Tr::GamingPriority, "Prioridad del proceso");
+        es.insert(Tr::GamingPriority, "Prioridad del proceso");
+        en.insert(
+            Tr::GamingPriorityDesc,
+            "Subrioriza la CPU al proceso del juego.",
+        );
+        es.insert(
+            Tr::GamingPriorityDesc,
+            "Da prioridad alta a la CPU del proceso del juego.",
+        );
+        en.insert(Tr::GamingAffinity, "Afinidad de CPU");
+        es.insert(Tr::GamingAffinity, "Afinidad de CPU");
+        en.insert(
+            Tr::GamingAffinityDesc,
+            "Limita el juego a los núcleos seleccionados.",
+        );
+        es.insert(
+            Tr::GamingAffinityDesc,
+            "Limita el juego a los núcleos seleccionados.",
+        );
+        en.insert(Tr::GamingPurgeStandby, "Liberar memoria en espera");
+        es.insert(Tr::GamingPurgeStandby, "Liberar memoria en espera");
+        en.insert(
+            Tr::GamingPurgeStandbyDesc,
+            "Purga la lista en standby de la memoria RAM.",
+        );
+        es.insert(
+            Tr::GamingPurgeStandbyDesc,
+            "Purga la lista en standby de la memoria RAM (requiere admin).",
+        );
+        en.insert(Tr::GamingMuteNotifications, "Silenciar notificaciones");
+        es.insert(Tr::GamingMuteNotifications, "Silenciar notificaciones");
+        en.insert(
+            Tr::GamingMuteNotificationsDesc,
+            "Desactiva los toasts de Windows durante la sesión.",
+        );
+        es.insert(
+            Tr::GamingMuteNotificationsDesc,
+            "Desactiva las notificaciones emergentes de Windows durante la sesión.",
+        );
+        en.insert(Tr::GamingPauseUpdates, "Pausar Windows Update");
+        es.insert(Tr::GamingPauseUpdates, "Pausar Windows Update");
+        en.insert(
+            Tr::GamingPauseUpdatesDesc,
+            "Detiene wuauserv mientras juegas (requiere admin).",
+        );
+        es.insert(
+            Tr::GamingPauseUpdatesDesc,
+            "Detiene wuauserv mientras juegas (requiere admin).",
+        );
+        en.insert(Tr::GamingSuspendBg, "Suspender apps de fondo");
+        es.insert(Tr::GamingSuspendBg, "Suspender apps de fondo");
+        en.insert(
+            Tr::GamingSuspendBgDesc,
+            "Suspende apps configuradas (OneDrive, Teams, etc.) y las reanuda al terminar.",
+        );
+        es.insert(
+            Tr::GamingSuspendBgDesc,
+            "Suspende apps configuradas y las reanuda al terminar la sesión.",
+        );
+        en.insert(Tr::GamingTimerResolution, "Temporizador 0.5 ms");
+        es.insert(Tr::GamingTimerResolution, "Temporizador 0.5 ms");
+        en.insert(
+            Tr::GamingTimerResolutionDesc,
+            "Reduce la latencia del temporizador del sistema.",
+        );
+        es.insert(
+            Tr::GamingTimerResolutionDesc,
+            "Reduce la latencia del temporizador del sistema.",
+        );
+
+        en.insert(Tr::GamingMyGames, "Mis juegos");
+        es.insert(Tr::GamingMyGames, "Mis juegos");
+        en.insert(
+            Tr::GamingMyGamesSubtitle,
+            "Juegos detectados y añadidos manualmente.",
+        );
+        es.insert(
+            Tr::GamingMyGamesSubtitle,
+            "Juegos detectados y añadidos manualmente.",
+        );
+        en.insert(Tr::GamingAddGame, "Agregar juego");
+        es.insert(Tr::GamingAddGame, "Agregar juego");
+        en.insert(
+            Tr::GamingAddGameDesc,
+            "Detecta juegos de Steam/Epic o elige un .exe manualmente.",
+        );
+        es.insert(
+            Tr::GamingAddGameDesc,
+            "Detecta juegos de Steam/Epic o elige un .exe manualmente.",
+        );
+        en.insert(Tr::GamingManualExe, "Elegir .exe...");
+        es.insert(Tr::GamingManualExe, "Elegir .exe...");
+        en.insert(
+            Tr::GamingManualExeDesc,
+            "Selecciona el ejecutable del juego.",
+        );
+        es.insert(
+            Tr::GamingManualExeDesc,
+            "Selecciona el ejecutable del juego.",
+        );
+        en.insert(Tr::GamingSource, "Origen");
+        es.insert(Tr::GamingSource, "Origen");
+        en.insert(Tr::GamingSourceSteam, "Steam");
+        es.insert(Tr::GamingSourceSteam, "Steam");
+        en.insert(Tr::GamingSourceEpic, "Epic Games");
+        es.insert(Tr::GamingSourceEpic, "Epic Games");
+        en.insert(Tr::GamingSourceManual, "Manual");
+        es.insert(Tr::GamingSourceManual, "Manual");
+        en.insert(Tr::GamingEnabled, "Activado");
+        es.insert(Tr::GamingEnabled, "Activado");
+        en.insert(Tr::GamingLaunch, "Lanzar");
+        es.insert(Tr::GamingLaunch, "Lanzar");
+        en.insert(Tr::GamingEditProfile, "Perfil");
+        es.insert(Tr::GamingEditProfile, "Perfil");
+        en.insert(Tr::GamingRemove, "Quitar");
+        es.insert(Tr::GamingRemove, "Quitar");
+        en.insert(Tr::GamingRemoveConfirm, "¿Quitar este juego de la lista?");
+        es.insert(Tr::GamingRemoveConfirm, "¿Quitar este juego de la lista?");
+        en.insert(Tr::GamingRescan, "Re-detectar");
+        es.insert(Tr::GamingRescan, "Re-detectar");
+        en.insert(
+            Tr::GamingRescanDesc,
+            "Busca de nuevo juegos instalados en Steam/Epic.",
+        );
+        es.insert(
+            Tr::GamingRescanDesc,
+            "Busca de nuevo juegos instalados en Steam/Epic.",
+        );
+        en.insert(Tr::GamingIgnored, "Juegos ignorados");
+        es.insert(Tr::GamingIgnored, "Juegos ignorados");
+        en.insert(Tr::GamingRestoreRemoved, "Restaurar todos los ignorados");
+        es.insert(Tr::GamingRestoreRemoved, "Restaurar todos los ignorados");
+        en.insert(Tr::GamingNoGames, "No hay juegos añadidos");
+        es.insert(Tr::GamingNoGames, "No hay juegos añadidos");
+        en.insert(
+            Tr::GamingNoGamesDesc,
+            "Agrega un juego o haz clic en Re-detectar.",
+        );
+        es.insert(
+            Tr::GamingNoGamesDesc,
+            "Agrega un juego o haz clic en Re-detectar.",
+        );
+        en.insert(Tr::GamingLastSession, "Última sesión");
+        es.insert(Tr::GamingLastSession, "Última sesión");
+        en.insert(
+            Tr::GamingLastSessionDesc,
+            "Juego, duración y acciones aplicadas.",
+        );
+        es.insert(
+            Tr::GamingLastSessionDesc,
+            "Juego, duración y acciones aplicadas.",
+        );
+        en.insert(Tr::GamingDuration, "{} min");
+        es.insert(Tr::GamingDuration, "{} min");
+        en.insert(Tr::GamingActionsApplied, "{} acciones");
+        es.insert(Tr::GamingActionsApplied, "{} acciones");
+        en.insert(Tr::GamingAdminRequired, "Se requiere administrador");
+        es.insert(Tr::GamingAdminRequired, "Se requiere administrador");
+        en.insert(Tr::GamingAdminRequiredDesc, "Algunas acciones (plan de energía, Windows Update, memoria en espera) necesitan que Pulse se ejecute como administrador.");
+        es.insert(Tr::GamingAdminRequiredDesc, "Algunas acciones (plan de energía, Windows Update, memoria en espera) requieren que Pulse se ejecute como administrador.");
+
+        en.insert(Tr::GamingBgApps, "Apps en segundo plano");
+        es.insert(Tr::GamingBgApps, "Apps en segundo plano");
+        en.insert(
+            Tr::GamingBgAppsDesc,
+            "Elige qué apps suspender durante el boost y reanudar al terminar.",
+        );
+        es.insert(
+            Tr::GamingBgAppsDesc,
+            "Elige qué apps suspender durante el boost y reanudar al terminar.",
+        );
+        en.insert(Tr::GamingBgAppDefaultOn, "activada por defecto");
+        es.insert(Tr::GamingBgAppDefaultOn, "activada por defecto");
+        en.insert(Tr::GamingBgAppDefaultOff, "desactivada por defecto");
+        es.insert(Tr::GamingBgAppDefaultOff, "desactivada por defecto");
+
         // Settings
         en.insert(Tr::MonitorSection, "Real-time Monitor");
         es.insert(Tr::MonitorSection, "Monitor en tiempo real");
@@ -1233,14 +1535,23 @@ impl Translator {
         es.insert(Tr::VersionLabel, "Versión 1.0.0");
 
         en.insert(Tr::EditionLabel, "Windows 10 Optimizer · edition 1.0.0");
-        es.insert(Tr::EditionLabel, "Optimizador para Windows 10 · edición 1.0.0");
+        es.insert(
+            Tr::EditionLabel,
+            "Optimizador para Windows 10 · edición 1.0.0",
+        );
 
         en.insert(Tr::LibsLabel, "sysinfo · egui/eframe · winreg");
         es.insert(Tr::LibsLabel, "sysinfo · egui/eframe · winreg");
         en.insert(Tr::LangLabel, "Language");
         es.insert(Tr::LangLabel, "Idioma");
-        en.insert(Tr::LangDesc, "Choose the interface language. The change applies instantly.");
-        es.insert(Tr::LangDesc, "Elige el idioma de la interfaz. El cambio se aplica al instante.");
+        en.insert(
+            Tr::LangDesc,
+            "Choose the interface language. The change applies instantly.",
+        );
+        es.insert(
+            Tr::LangDesc,
+            "Elige el idioma de la interfaz. El cambio se aplica al instante.",
+        );
         en.insert(Tr::ProcessCol, "Process");
         es.insert(Tr::ProcessCol, "Proceso");
 
@@ -1313,36 +1624,75 @@ impl Translator {
         es.insert(Tr::UptimeSec, "s");
 
         // NetOps / Network
-        en.insert(Tr::AdminRequiredDns, "Changing DNS requires administrator privileges.");
-        es.insert(Tr::AdminRequiredDns, "Cambiar el DNS requiere permisos de administrador.");
+        en.insert(
+            Tr::AdminRequiredDns,
+            "Changing DNS requires administrator privileges.",
+        );
+        es.insert(
+            Tr::AdminRequiredDns,
+            "Cambiar el DNS requiere permisos de administrador.",
+        );
         en.insert(Tr::DnsFlushFailed, "Windows could not flush DNS cache.");
         es.insert(Tr::DnsFlushFailed, "Windows no pudo vaciar la caché DNS.");
         en.insert(Tr::DnsApplyFailed, "Could not apply DNS: {}");
         es.insert(Tr::DnsApplyFailed, "No se pudo aplicar el DNS: {}");
-        en.insert(Tr::AdapterNotFound, "No physical adapters found. Connect a cable or Wi-Fi and press Refresh.");
+        en.insert(
+            Tr::AdapterNotFound,
+            "No physical adapters found. Connect a cable or Wi-Fi and press Refresh.",
+        );
         es.insert(Tr::AdapterNotFound, "No se encontraron adaptadores físicos activos. Conecta un cable o Wi-Fi y pulsa Actualizar.");
 
         // Win / System
-        en.insert(Tr::RecycleBinQueryFailed, "Could not query Recycle Bin (code 0x{:08X})");
-        es.insert(Tr::RecycleBinQueryFailed, "No se pudo consultar la papelera (código 0x{:08X})");
-        en.insert(Tr::RecycleBinEmptyFailed, "Could not empty Recycle Bin (code 0x{:08X})");
-        es.insert(Tr::RecycleBinEmptyFailed, "No se pudo vaciar la papelera (código 0x{:08X})");
+        en.insert(
+            Tr::RecycleBinQueryFailed,
+            "Could not query Recycle Bin (code 0x{:08X})",
+        );
+        es.insert(
+            Tr::RecycleBinQueryFailed,
+            "No se pudo consultar la papelera (código 0x{:08X})",
+        );
+        en.insert(
+            Tr::RecycleBinEmptyFailed,
+            "Could not empty Recycle Bin (code 0x{:08X})",
+        );
+        es.insert(
+            Tr::RecycleBinEmptyFailed,
+            "No se pudo vaciar la papelera (código 0x{:08X})",
+        );
         en.insert(Tr::ProcessTrimFailed, "Could not execute {}: {}");
         es.insert(Tr::ProcessTrimFailed, "No se pudo ejecutar {}: {}");
-        en.insert(Tr::AdminRelaunchFailed, "Could not relaunch as administrator.");
-        es.insert(Tr::AdminRelaunchFailed, "No se pudo relanzar como administrador.");
+        en.insert(
+            Tr::AdminRelaunchFailed,
+            "Could not relaunch as administrator.",
+        );
+        es.insert(
+            Tr::AdminRelaunchFailed,
+            "No se pudo relanzar como administrador.",
+        );
         en.insert(Tr::DarkTitlebarFailed, "Could not set dark titlebar.");
-        es.insert(Tr::DarkTitlebarFailed, "No se pudo forzar la barra de título oscura.");
+        es.insert(
+            Tr::DarkTitlebarFailed,
+            "No se pudo forzar la barra de título oscura.",
+        );
         en.insert(Tr::HiddenExecFailed, "Could not execute {}: {}");
         es.insert(Tr::HiddenExecFailed, "No se pudo ejecutar {}: {}");
 
         // Settings page
         en.insert(Tr::MonitorTitle, "Real-time Monitor");
         es.insert(Tr::MonitorTitle, "Monitor en tiempo real");
-        en.insert(Tr::MonitorSubtitle, "How often the Dashboard, Processes, and charts refresh.");
+        en.insert(
+            Tr::MonitorSubtitle,
+            "How often the Dashboard, Processes, and charts refresh.",
+        );
         es.insert(Tr::MonitorSubtitle, "Frecuencia con la que se actualizan las estadísticas de Resumen, Procesos y las gráficas.");
-        en.insert(Tr::RefreshIntervalShort, "A shorter interval gives smoother charts; a longer one uses less CPU.");
-        es.insert(Tr::RefreshIntervalShort, "Un intervalo menor da gráficas más fluidas; uno mayor consume menos CPU.");
+        en.insert(
+            Tr::RefreshIntervalShort,
+            "A shorter interval gives smoother charts; a longer one uses less CPU.",
+        );
+        es.insert(
+            Tr::RefreshIntervalShort,
+            "Un intervalo menor da gráficas más fluidas; uno mayor consume menos CPU.",
+        );
         en.insert(Tr::RefreshIntervalLong, "Every {} s");
         es.insert(Tr::RefreshIntervalLong, "Cada {} s");
         en.insert(Tr::DataBackupsTitle, "Data & Backups");
@@ -1351,8 +1701,14 @@ impl Translator {
         es.insert(Tr::DataFolder, "Carpeta de datos");
         en.insert(Tr::OpenDataFolder, "Open data folder");
         es.insert(Tr::OpenDataFolder, "Abrir carpeta de datos");
-        en.insert(Tr::BackupsCount, "{} original values saved in backups.json · {} of {} active tweaks");
-        es.insert(Tr::BackupsCount, "{} valores originales guardados en backups.json · {} de {} optimizaciones activas");
+        en.insert(
+            Tr::BackupsCount,
+            "{} original values saved in backups.json · {} of {} active tweaks",
+        );
+        es.insert(
+            Tr::BackupsCount,
+            "{} valores originales guardados en backups.json · {} de {} optimizaciones activas",
+        );
         en.insert(Tr::BackupsDesc, "Before modifying any Registry value, its original content is saved so it can be restored.");
         es.insert(Tr::BackupsDesc, "Antes de modificar cualquier valor del Registro se guarda su contenido original para poder restaurarlo.");
         en.insert(Tr::RestoreBackups, "Restore all backups");
@@ -1369,20 +1725,44 @@ impl Translator {
         // Settings page (main title & appearance)
         en.insert(Tr::SettingsTitle, "Settings");
         es.insert(Tr::SettingsTitle, "Ajustes");
-        en.insert(Tr::SettingsSubtitle, "Customize Pulse Optimizer and manage your backups.");
-        es.insert(Tr::SettingsSubtitle, "Personaliza Pulse Optimizer y gestiona tus copias de seguridad.");
+        en.insert(
+            Tr::SettingsSubtitle,
+            "Customize Pulse Optimizer and manage your backups.",
+        );
+        es.insert(
+            Tr::SettingsSubtitle,
+            "Personaliza Pulse Optimizer y gestiona tus copias de seguridad.",
+        );
         en.insert(Tr::AppearanceTitle, "Appearance");
         es.insert(Tr::AppearanceTitle, "Apariencia");
-        en.insert(Tr::AppearanceDesc, "Choose the interface accent color. The change applies and saves instantly.");
-        es.insert(Tr::AppearanceDesc, "Elige el color de acento de la interfaz. El cambio se aplica y se guarda al instante.");
+        en.insert(
+            Tr::AppearanceDesc,
+            "Choose the interface accent color. The change applies and saves instantly.",
+        );
+        es.insert(
+            Tr::AppearanceDesc,
+            "Elige el color de acento de la interfaz. El cambio se aplica y se guarda al instante.",
+        );
 
         // Power
         en.insert(Tr::PowerPlanUltimate, "Ultimate Performance");
         es.insert(Tr::PowerPlanUltimate, "Rendimiento Máximo");
-        en.insert(Tr::PowerPlanCreateFailed, "Windows does not allow creating this power plan in your edition ({})");
-        es.insert(Tr::PowerPlanCreateFailed, "Windows no permite crear este plan de energía en tu edición ({})");
-        en.insert(Tr::PowerPlanDuplicateFailed, "Could not identify the new power plan.");
-        es.insert(Tr::PowerPlanDuplicateFailed, "No se pudo identificar el nuevo plan de energía.");
+        en.insert(
+            Tr::PowerPlanCreateFailed,
+            "Windows does not allow creating this power plan in your edition ({})",
+        );
+        es.insert(
+            Tr::PowerPlanCreateFailed,
+            "Windows no permite crear este plan de energía en tu edición ({})",
+        );
+        en.insert(
+            Tr::PowerPlanDuplicateFailed,
+            "Could not identify the new power plan.",
+        );
+        es.insert(
+            Tr::PowerPlanDuplicateFailed,
+            "No se pudo identificar el nuevo plan de energía.",
+        );
 
         // Theme
         en.insert(Tr::ColorAmber, "Amber");
@@ -1398,7 +1778,10 @@ impl Translator {
         en.insert(Tr::TweakRevertFailed, "Could not revert \"{}\": {}");
         es.insert(Tr::TweakRevertFailed, "No se pudo revertir \"{}\": {}");
         en.insert(Tr::TweakRevertPartial, "Could not revert all of \"{}\": {}");
-        es.insert(Tr::TweakRevertPartial, "No se pudo revertir todo de \"{}\": {}");
+        es.insert(
+            Tr::TweakRevertPartial,
+            "No se pudo revertir todo de \"{}\": {}",
+        );
 
         Self { en, es }
     }

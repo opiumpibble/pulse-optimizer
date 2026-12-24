@@ -188,7 +188,8 @@ fn first_line(bytes: &[u8]) -> String {
         .collect()
 }
 
-fn set_active(guid: &str) -> Result<(), String> {
+/// Activa un plan de energía por su GUID.
+pub fn activate_guid(guid: &str) -> Result<(), String> {
     let out = win::run_hidden("powercfg", &["/setactive", guid])?;
     if out.status.success() {
         Ok(())
@@ -214,7 +215,7 @@ fn duplicate_and_activate(base_guid: &str) -> Result<(), String> {
     let Some(new_guid) = guids.first() else {
         return Err("Could not identify the new power plan.".to_string());
     };
-    set_active(new_guid)
+    activate_guid(new_guid)
 }
 
 /// Activates a power plan. Creates a copy of the plan if it doesn't exist on the system.
@@ -226,9 +227,9 @@ pub fn set_power_plan(kind: PowerKind) -> Result<(), String> {
     if !list_text.contains(guid) {
         if matches!(kind, PowerKind::Saver | PowerKind::Balanced) {
             // Base plans that Windows always includes; if missing, try to activate anyway.
-            return set_active(guid);
+            return activate_guid(guid);
         }
         return duplicate_and_activate(guid);
     }
-    set_active(guid)
+    activate_guid(guid)
 }

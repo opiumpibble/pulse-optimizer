@@ -9,6 +9,7 @@
 mod backup;
 mod cleanup;
 mod format;
+mod gaming;
 mod i18n;
 mod monitor;
 mod netops;
@@ -80,6 +81,7 @@ fn parse_page_arg(args: &[String]) -> ui::Page {
         "procesos" | "processes" => ui::Page::Processes,
         "red" | "network" => ui::Page::Network,
         "ajustes" | "settings" => ui::Page::Settings,
+        "juego" | "juegos" | "gaming" => ui::Page::Gaming,
         _ => ui::Page::Dashboard,
     }
 }

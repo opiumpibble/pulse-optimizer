@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.6] - 2026-12-24
+
+### Added
+- **Modo Juego 2.0**: nueva página "Gaming/Modo Juego" con perfiles por juego y boost reversible.
+  - Detección automática de juegos instalados en Steam (`libraryfolders.vdf` + `appmanifest_*.acf`) y Epic Games (manifests JSON).
+  - Selector de `.exe` manual para juegos no detectados (Win32 `GetOpenFileNameW`).
+  - Per-gamer profiles: prioridad de proceso (Normal/Above Normal/High), afinidad de CPU (núcleos seleccionables), plan de energía (Alto rendimiento / Máximo rendimiento) y URI de lanzamiento.
+  - Boost con un clic o **auto-boost**: al detectar que un juego arranca se aplica el boost y al cerrarlo se restaura todo automáticamente (polling de procesos cada 1 s).
+  - Acciones del boost: plan de energía (se recuerda y restaura el plan previo), prioridad del proceso, purga de memoria en espera (`NtSetSystemInformation` `MemoryPurgeStandbyList`), temporizador a 0.5 ms (`NtSetTimerResolution`), silencio de notificaciones (`HKCU\...\PushNotifications\ToastEnabled`), pausa de Windows Update (`wuauserv` vía `sc.exe`/Service Control Manager) y suspensión de apps de fondo (`NtSuspendProcess`/`NtResumeProcess` con reanudación al terminar).
+  - Lista de apps en segundo plano con toggles (OneDrive, Teams, Dropbox, Slack, Zoom, qBittorrent y más; navegadores/Discord/Spotify desactivados por defecto).
+  - Estado de boost persistido en disco (`boost_state.json`) para restauración segura ante cierres inesperados y recuperación al siguiente arranque.
+  - Historial de la última sesión (juego, duración, acciones aplicadas).
+- Nuevo icono `Gamepad` en la barra de navegación.
+- CLI `--page gaming` / `--pagina juego` para abrir directamente la página de Modo Juego.
+
+### Changed
+- Sidebar con 8 entradas (añadida "Juego" entre Optimizar e Inicio).
+- `power.rs`: nueva función pública `activate_guid()`.
+- `win.rs`: añadidos FFI de `NtSetTimerResolution` y `GetOpenFileNameW` (selector de ejecutables).
+- `gaming.rs`: nuevo módulo con modelo de datos (`GamingConfig`, `GameProfile`, `BgApp`, `BoostPersist`), descubrimiento Steam/Epic, lógica de boost/restauración y pruebas unitarias.
+
 ## [1.1.5] - 2026-12-24
 
 ### Added
