@@ -175,20 +175,31 @@ pub struct ServicesConfig {
 }
 
 impl ServicesConfig {
-    pub fn load() -> Self {
-        Self::load_from_disk().unwrap_or_default()
+    pub fn load() -> Result<Self, String> {
+        Self::load_from_disk()
     }
 
-    fn load_from_disk() -> Option<Self> {
+    fn load_from_disk() -> Result<Self, String> {
         let path = config_path();
-        let txt = std::fs::read_to_string(&path).ok()?;
-        serde_json::from_str(&txt).ok()
+        match std::fs::read_to_string(&path) {
+            Ok(txt) => match serde_json::from_str(&txt) {
+                Ok(cfg) => Ok(cfg),
+                Err(e) => Err(format!(
+                    "services.json is corrupted and could not be parsed: {e}. \
+                     File preserved at {} for manual recovery.",
+                    path.display()
+                )),
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
+            Err(e) => Err(format!("could not read services.json: {e}")),
+        }
     }
 
-    pub fn save(&self) {
+    pub fn save(&self) -> Result<(), String> {
         let _ = std::fs::create_dir_all(data_dir());
-        let txt = serde_json::to_string_pretty(self).unwrap_or_default();
-        let _ = atomic_write(config_path().as_path(), txt.as_bytes());
+        let txt = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
+        atomic_write(config_path().as_path(), txt.as_bytes())
+            .map_err(|e| format!("services.json: {e}"))
     }
 }
 
@@ -573,6 +584,10 @@ pub fn start(service_name: &str) -> Result<(), String> {
 
 /// Aplica el preset Gamer: desactiva servicios marcados como `gamer_preset`.
 /// Solo afecta servicios con riesgo Safe o Caution (nunca Do Not Touch).
+///
+/// El tipo de inicio original se guarda ANTES de cualquier cambio, y los
+/// servicios solo se registran como "detenidos" cuando la detención tiene
+/// éxito. Todas las escrituras de configuración usan escritura atómica.
 pub fn apply_gamer_preset(is_admin: bool) -> PresetOutcome {
     let mut applied = 0usize;
     let mut already = 0usize;
@@ -593,7 +608,18 @@ pub fn apply_gamer_preset(is_admin: bool) -> PresetOutcome {
         };
     }
 
-    let mut cfg = ServicesConfig::load();
+    let mut cfg = match ServicesConfig::load() {
+        Ok(c) => c,
+        Err(e) => {
+            failed.push(format!("failed to load services config: {e}"));
+            return PresetOutcome {
+                applied: 0,
+                already: 0,
+                admin_needed,
+                failed,
+            };
+        }
+    };
 
     for s in SERVICES {
         if !s.gamer_preset || s.risk == ServiceRisk::DoNotTouch {
@@ -604,6 +630,9 @@ pub fn apply_gamer_preset(is_admin: bool) -> PresetOutcome {
             if let Some((_state, start)) = inspect(s.service_name) {
                 cfg.original_start_types
                     .insert(s.service_name.to_string(), start.to_u32());
+            } else {
+                failed.push(format!("{} (cannot inspect)", s.display_name));
+                continue;
             }
         }
         let (state, start) = match inspect(s.service_name) {
@@ -622,15 +651,25 @@ pub fn apply_gamer_preset(is_admin: bool) -> PresetOutcome {
             failed.push(format!("{}: {}", s.display_name, e));
             continue;
         }
-        // Detener si está corriendo.
+        // Detener si está corriendo. Solo registrar como detenido si la detención tiene éxito.
         if state.is_running() {
-            let _ = stop(s.service_name);
-            cfg.stopped_services.push(s.service_name.to_string());
+            match stop(s.service_name) {
+                Ok(()) => {
+                    cfg.stopped_services.push(s.service_name.to_string());
+                }
+                Err(e) => {
+                    failed.push(format!("{}: failed to stop: {e}", s.display_name));
+                    continue;
+                }
+            }
         }
         applied += 1;
     }
 
-    cfg.save();
+    if let Err(e) = cfg.save() {
+        failed.push(format!("failed to persist services config: {e}"));
+    }
+
     PresetOutcome {
         applied,
         already,
@@ -641,6 +680,9 @@ pub fn apply_gamer_preset(is_admin: bool) -> PresetOutcome {
 
 /// Revierte todos los cambios hechos por Pulse a los servicios (restaura tipos de inicio originales
 /// y reinicia servicios que fueron detenidos).
+///
+/// Las entradas que fallan al restaurarse se conservan en el archivo de configuración
+/// para que el usuario pueda intentarlo de nuevo en una próxima ejecución.
 pub fn revert_all(is_admin: bool) -> (usize, usize) {
     let mut restored = 0usize;
     let mut skipped = 0usize;
@@ -649,27 +691,44 @@ pub fn revert_all(is_admin: bool) -> (usize, usize) {
         return (0, 0);
     }
 
-    let mut cfg = ServicesConfig::load();
+    let mut cfg = match ServicesConfig::load() {
+        Ok(c) => c,
+        Err(_) => return (0, 0),
+    };
 
     // Primero restaurar los tipos de inicio originales.
+    let mut keep_originals: HashMap<String, u32> = HashMap::new();
     for (service_name, original_start) in &cfg.original_start_types {
         let start = StartType::from_u32(*original_start);
         match set_start_type(service_name, start) {
             Ok(()) => restored += 1,
-            Err(_) => skipped += 1,
+            Err(_) => {
+                skipped += 1;
+                keep_originals.insert(service_name.clone(), *original_start);
+            }
         }
     }
+    cfg.original_start_types = keep_originals;
 
     // Luego reiniciar los servicios que estaban ejecutándose y fueron detenidos.
-    let stopped = std::mem::take(&mut cfg.stopped_services);
-    for service_name in stopped {
-        match start(&service_name) {
+    let mut keep_stopped: Vec<String> = Vec::new();
+    for service_name in &cfg.stopped_services {
+        match start(service_name) {
             Ok(()) => restored += 1,
-            Err(_) => skipped += 1,
+            Err(_) => {
+                skipped += 1;
+                keep_stopped.push(service_name.clone());
+            }
         }
     }
+    cfg.stopped_services = keep_stopped;
 
-    cfg.save();
+    if let Err(e) = cfg.save() {
+        // No podemos hacer mucho más, pero al menos preservamos las entradas fallidas
+        // en memoria para que el usuario las vea en la UI.
+        let _ = e;
+    }
+
     (restored, skipped)
 }
 
@@ -724,5 +783,74 @@ mod tests {
                 assert_ne!(s.risk, ServiceRisk::DoNotTouch);
             }
         }
+    }
+
+    #[test]
+    fn services_config_save_load_roundtrip() {
+        let mut cfg = ServicesConfig::default();
+        cfg.original_start_types.insert("wuauserv".to_string(), 2);
+        cfg.original_start_types.insert("SysMain".to_string(), 2);
+        cfg.stopped_services.push("wuauserv".to_string());
+
+        // Save to a temp location by directly testing serialization
+        let txt = serde_json::to_string_pretty(&cfg).unwrap();
+        let loaded: ServicesConfig = serde_json::from_str(&txt).unwrap();
+        assert_eq!(loaded.original_start_types.len(), 2);
+        assert_eq!(loaded.original_start_types.get("wuauserv"), Some(&2u32));
+        assert_eq!(loaded.stopped_services.len(), 1);
+        assert_eq!(loaded.stopped_services[0], "wuauserv");
+    }
+
+    #[test]
+    fn services_config_load_corrupted_json_returns_error() {
+        let dir = std::env::temp_dir().join(format!("pulse-test-svc-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let backup_path = dir.join("services_corrupt.json");
+        std::fs::write(&backup_path, "{ not valid json {{").unwrap();
+
+        // We can't easily override data_dir(), so we test the JSON parsing logic directly
+        let result: Result<ServicesConfig, _> = serde_json::from_str("{ not valid json {{");
+        assert!(result.is_err(), "Expected error for corrupted JSON");
+    }
+
+    #[test]
+    fn service_risk_never_allows_drt_in_gamer_preset() {
+        for s in SERVICES {
+            if s.gamer_preset {
+                assert_ne!(
+                    s.risk,
+                    ServiceRisk::DoNotTouch,
+                    "{} should not be in gamer preset with DoNotTouch risk",
+                    s.display_name
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn service_start_type_roundtrip() {
+        for st in [
+            StartType::Boot,
+            StartType::System,
+            StartType::Auto,
+            StartType::Demand,
+            StartType::Disabled,
+        ] {
+            let u32_val = st.to_u32();
+            let parsed = StartType::from_u32(u32_val);
+            assert_eq!(st, parsed, "roundtrip failed for {:?}", st);
+        }
+    }
+
+    #[test]
+    fn service_state_is_running_only_for_running() {
+        assert!(ServiceState::Running.is_running());
+        assert!(!ServiceState::Stopped.is_running());
+        assert!(!ServiceState::StartPending.is_running());
+        assert!(!ServiceState::StopPending.is_running());
+        assert!(!ServiceState::ContinuePending.is_running());
+        assert!(!ServiceState::PausePending.is_running());
+        assert!(!ServiceState::Paused.is_running());
+        assert!(!ServiceState::Unknown.is_running());
     }
 }

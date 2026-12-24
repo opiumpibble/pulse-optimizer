@@ -35,8 +35,8 @@ fn main() -> eframe::Result {
     let initial_page = parse_page_arg(&args);
 
     let settings = settings::Settings::load();
-    // Force English as the default UI language.
-    i18n::init_language(i18n::Language::En);
+    // Use the user's saved language preference (defaults to English).
+    i18n::init_language(settings.language);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Pulse Optimizer")
@@ -153,7 +153,13 @@ fn run_diagnostics() {
     let (plan, kind) = power::active_plan();
     println!("Active power plan: {} ({:?})", plan, kind);
 
-    let backup = backup::BackupStore::load();
+    let backup = match crate::backup::BackupStore::load() {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("Warning: could not load backups: {e}");
+            crate::backup::BackupStore::default()
+        }
+    };
     println!("Backups stored: {}", backup.entries.len());
     println!("Tweaks ({}):", tweaks::all_tweaks().len());
     for t in tweaks::all_tweaks() {
