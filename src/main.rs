@@ -14,6 +14,7 @@ mod i18n;
 mod monitor;
 mod netops;
 mod power;
+mod services;
 mod settings;
 mod startup;
 mod theme;

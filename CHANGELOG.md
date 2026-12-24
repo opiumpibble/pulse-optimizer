@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-24
+
+### Added
+- **Category 1: Windows Services** — new Services page with risk labels (Safe / Caution / Do Not Touch).
+  - Query service state (Running / Stopped) and start type (Automatic / Manual / Disabled).
+  - Enable/disable services with a toggle (changes start type, stops/starts the service).
+  - Per-service risk badge: Safe (green), Caution (amber), Do Not Touch (red).
+  - Filter by category: All / Safe / Caution / Do Not Touch.
+  - **Gamer preset**: disables Safe and Caution services marked as gamer-safe (DiagTrack, dmwappushservice, WMPNetworkSvc, RemoteRegistry, wuauserv, SysMain). Never touches Do Not Touch services (WinDefend, Firewall, RPC, Plug and Play).
+  - **Revert all**: restores all original service start types changed by Pulse.
+  - All changes persisted to `services.json` for crash-safe restore on next start.
+  - Full English UI with Spanish translations via i18n.
+
 ## [1.1.9] - 2026-12-24
 
 ### Fixed

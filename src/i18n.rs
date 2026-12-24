@@ -365,6 +365,22 @@ pub enum Tr {
     GamingBgAppDefaultOn,
     GamingBgAppDefaultOff,
 
+    // Servicios
+    NavServices,
+    ServicesTitle,
+    ServicesSubtitle,
+    ServicesAdminRequired,
+    ServicesFilter,
+    ServicesApplyGamer,
+    ServicesGamerPresetApplied,
+    ServicesAlready,
+    ServicesFailed,
+    ServicesRevertAll,
+    ServicesReverted,
+    ServicesSkipped,
+    ServicesRevertDesc,
+    ServicesNoResults,
+
     // Settings
     SettingsTitle,
     SettingsSubtitle,
@@ -1514,6 +1530,48 @@ impl Translator {
         es.insert(Tr::GamingBgAppDefaultOn, "activada por defecto");
         en.insert(Tr::GamingBgAppDefaultOff, "disabled by default");
         es.insert(Tr::GamingBgAppDefaultOff, "desactivada por defecto");
+
+        // Servicios
+        en.insert(Tr::NavServices, "Services");
+        es.insert(Tr::NavServices, "Servicios");
+        en.insert(Tr::ServicesTitle, "Windows Services");
+        es.insert(Tr::ServicesTitle, "Servicios de Windows");
+        en.insert(
+            Tr::ServicesSubtitle,
+            "Enable or disable Windows services with risk labels and a Gamer preset.",
+        );
+        es.insert(
+            Tr::ServicesSubtitle,
+            "Habilita o deshabilita servicios de Windows con etiquetas de riesgo y un preset Gamer.",
+        );
+        en.insert(Tr::ServicesAdminRequired, "Requiere administrador");
+        es.insert(Tr::ServicesAdminRequired, "Requiere administrador");
+        en.insert(Tr::ServicesFilter, "Filter:");
+        es.insert(Tr::ServicesFilter, "Filtrar:");
+        en.insert(Tr::ServicesApplyGamer, "Apply Gamer preset");
+        es.insert(Tr::ServicesApplyGamer, "Aplicar preset Gamer");
+        en.insert(Tr::ServicesGamerPresetApplied, "Gamer preset applied:");
+        es.insert(Tr::ServicesGamerPresetApplied, "Preset Gamer aplicado:");
+        en.insert(Tr::ServicesAlready, "already:");
+        es.insert(Tr::ServicesAlready, "ya estaban:");
+        en.insert(Tr::ServicesFailed, "Failed");
+        es.insert(Tr::ServicesFailed, "Falló");
+        en.insert(Tr::ServicesRevertAll, "Revert all");
+        es.insert(Tr::ServicesRevertAll, "Revertir todo");
+        en.insert(Tr::ServicesReverted, "services restored:");
+        es.insert(Tr::ServicesReverted, "servicios restaurados:");
+        en.insert(Tr::ServicesSkipped, "skipped:");
+        es.insert(Tr::ServicesSkipped, "omitidos:");
+        en.insert(
+            Tr::ServicesRevertDesc,
+            "Restores all original service start types changed by Pulse.",
+        );
+        es.insert(
+            Tr::ServicesRevertDesc,
+            "Restaura todos los tipos de inicio originales cambiados por Pulse.",
+        );
+        en.insert(Tr::ServicesNoResults, "No services found.");
+        es.insert(Tr::ServicesNoResults, "No se encontraron servicios.");
 
         // Settings
         en.insert(Tr::MonitorSection, "Real-time Monitor");

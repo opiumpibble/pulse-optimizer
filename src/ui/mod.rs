@@ -6,6 +6,7 @@ mod p_gaming;
 mod p_network;
 mod p_optimize;
 mod p_processes;
+mod p_services;
 mod p_settings;
 mod p_startup;
 
@@ -28,6 +29,10 @@ use crate::i18n::{tr, Language, Tr};
 use crate::monitor::{Monitor, ProcInfo};
 use crate::netops::{self, AdapterInfo, BenchResult};
 use crate::power::{self, PowerKind};
+use crate::services::{
+    apply_gamer_preset, find_by_id, find_by_service_name, inspect, revert_all, set_start_type,
+    start, stop, ServiceDef, ServiceRisk, ServiceState, StartType, SERVICES,
+};
 use crate::settings::Settings;
 use crate::startup::{self, StartupEntry};
 use crate::theme::{self, font_bold, font_reg, font_semi, mix, with_alpha, Palette, ACCENTS};
@@ -44,6 +49,7 @@ pub enum Page {
     Processes,
     Network,
     Gaming,
+    Services,
     Settings,
 }
 
@@ -52,11 +58,12 @@ const SIDEBAR_WIDTH: f32 = 232.0;
 /// Alto de la barra de título personalizada.
 const TITLE_BAR_HEIGHT: f32 = 44.0;
 
-const NAV: [(Page, Tr, Icon); 8] = [
+const NAV: [(Page, Tr, Icon); 9] = [
     (Page::Dashboard, Tr::NavDashboard, Icon::Grid),
     (Page::Cleanup, Tr::NavCleanup, Icon::Sparkles),
     (Page::Optimize, Tr::NavOptimize, Icon::Bolt),
     (Page::Gaming, Tr::NavGaming, Icon::Gamepad),
+    (Page::Services, Tr::NavServices, Icon::Shield),
     (Page::Startup, Tr::NavStartup, Icon::Power),
     (Page::Processes, Tr::NavProcesses, Icon::Cpu),
     (Page::Network, Tr::NavNetwork, Icon::Globe),
@@ -231,6 +238,9 @@ pub struct App {
     pub net_busy: Option<String>,
     pub bench: Option<Vec<BenchResult>>,
     pub bench_rx: Option<Receiver<Vec<BenchResult>>>,
+
+    // Servicios
+    pub services_filter: String,
 }
 
 impl App {
@@ -307,6 +317,7 @@ impl App {
             net_busy: None,
             bench: None,
             bench_rx: None,
+            services_filter: "All".to_string(),
         };
         app.spawn_load_adapters(ctx);
         app
@@ -547,6 +558,7 @@ impl App {
             Page::Optimize => self.refresh_optimize(),
             Page::Startup => self.ensure_startup(),
             Page::Gaming => self.ensure_gaming(),
+            Page::Services => {}
             Page::Network => self.ensure_adapters(ctx),
             _ => {}
         }
@@ -1926,6 +1938,7 @@ impl eframe::App for App {
                         Page::Processes => self.page_processes(ui),
                         Page::Network => self.page_network(ui),
                         Page::Gaming => p_gaming::page_gaming(self, ui),
+                        Page::Services => p_services::page_services(self, ui),
                         Page::Settings => self.page_settings(ui),
                     });
             });
