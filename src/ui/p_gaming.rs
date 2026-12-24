@@ -1,4 +1,4 @@
-//! Página "Modo Juego": perfiles por juego, boost con un clic / automático y restauración segura.
+//! Page "Game Mode": per-game profiles, boost with one click / automatic and safe restore.
 
 use crate::gaming::{detect_game_process, BoostPlan, GamePriority, GameProfile, LastSession};
 use crate::i18n::{tr, Tr};
@@ -17,217 +17,220 @@ pub fn page_gaming(app: &mut App, ui: &mut Ui) {
     let self_pid = std::process::id();
     let p = app.p; // Palette es Copy
 
-    app.header(ui, tr(Tr::GamingTitle), tr(Tr::GamingSubtitle), |ui| {
-        let active = app.gaming.active;
-        let chip_label = if active {
-            tr(Tr::GamingStatusActive)
-        } else {
-            tr(Tr::GamingStatusInactive)
-        };
-        let chip_color = if active { p.green } else { p.amber };
-        widgets::chip(ui, &p, chip_label, active, chip_color);
-    });
-    ui.add_space(8.0);
-
-    if !is_admin {
-        app.admin_banner(ui, tr(Tr::GamingAdminRequiredDesc));
-        ui.add_space(8.0);
-    }
-
-    // -----------------------------------------------------------------------
-    // Barra de acciones: auto-boost + boost/detener
-    // -----------------------------------------------------------------------
-    ui.horizontal(|ui| {
-        ui.set_min_width(LIST_W);
-        let active = app.gaming.active;
-        let ab_label = if app.gaming.cfg.auto_boost {
-            format!("{} (ON)", tr(Tr::GamingAutoBoost))
-        } else {
-            tr(Tr::GamingAutoBoost).to_string()
-        };
-        if widgets::button(
-            ui,
-            &p,
-            &ab_label,
-            Some(Icon::Bolt),
-            widgets::BtnKind::Secondary,
-            true,
-        )
-        .clicked()
-        {
-            app.gaming.cfg.auto_boost = !app.gaming.cfg.auto_boost;
-            app.gaming.save();
-        }
-        ui.add_space(8.0);
-        if active {
-            if widgets::button(
-                ui,
-                &p,
-                tr(Tr::GamingStopBtn),
-                Some(Icon::Close),
-                widgets::BtnKind::Danger,
-                true,
-            )
-            .clicked()
-            {
-                if let Some(ls) = app.gaming.end_boost() {
-                    app.toast(
-                        format!(
-                            "{} {} — {}",
-                            tr(Tr::GamingSessionEnded),
-                            ls.game,
-                            fmt_duration(ls.duration_secs)
-                        ),
-                        ToastKind::Info,
-                    );
-                }
-            }
-        } else {
-            if widgets::button(
-                ui,
-                &p,
-                tr(Tr::GamingBoostBtn),
-                Some(Icon::Bolt),
-                widgets::BtnKind::Primary,
-                true,
-            )
-            .clicked()
-            {
-                let procs = app.monitor.processes.clone();
-                do_manual_boost(app, is_admin, &procs, self_pid);
-            }
-        }
-    });
-    ui.add_space(8.0);
-
-    // -----------------------------------------------------------------------
-    // Tarjeta principal: estado y acciones aplicadas
-    // -----------------------------------------------------------------------
-    Frame::new()
-        .fill(p.card)
-        .stroke(Stroke::new(1.0, p.border))
-        .corner_radius(10)
-        .inner_margin(Margin::same(16))
-        .show(ui, |ui| {
+    // Todo el cuerpo de la pagina va dentro de un ScrollArea para poder bajar con la rueda.
+    egui::ScrollArea::vertical().show(ui, |ui| {
+        app.header(ui, tr(Tr::GamingTitle), tr(Tr::GamingSubtitle), |ui| {
             let active = app.gaming.active;
-            ui.horizontal(|ui| {
-                let (irect, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
-                let painter = ui.painter_at(irect);
-                painter.rect_filled(
-                    irect,
-                    CornerRadius::same(5),
-                    with_alpha(if active { p.green } else { p.muted }, 22),
-                );
-                paint_icon(
-                    &painter,
-                    irect.shrink(4.0),
-                    if active { Icon::Bolt } else { Icon::Gamepad },
-                    if active { p.green } else { p.text_2 },
-                    1.1,
-                );
-                ui.add_space(8.0);
-                ui.label(
-                    RichText::new(tr(Tr::GamingMode))
-                        .font(font_bold(15.0))
-                        .color(p.text),
-                );
-                if active {
-                    if let Some(name) = &app.gaming.game_name {
-                        ui.label(
-                            RichText::new(format!("— {}", name))
-                                .font(font_reg(13.0))
-                                .color(p.text_2),
-                        );
-                    }
-                    if let Some(started) = app.gaming.started {
-                        let secs = started.elapsed().as_secs();
-                        ui.label(
-                            RichText::new(format!("({}s)", secs))
-                                .font(font_reg(12.0))
-                                .color(p.muted),
+            let chip_label = if active {
+                tr(Tr::GamingStatusActive)
+            } else {
+                tr(Tr::GamingStatusInactive)
+            };
+            let chip_color = if active { p.green } else { p.amber };
+            widgets::chip(ui, &p, chip_label, active, chip_color);
+        });
+        ui.add_space(8.0);
+
+        if !is_admin {
+            app.admin_banner(ui, tr(Tr::GamingAdminRequiredDesc));
+            ui.add_space(8.0);
+        }
+
+        // -----------------------------------------------------------------------
+        // Barra de acciones: auto-boost + boost/detener
+        // -----------------------------------------------------------------------
+        ui.horizontal(|ui| {
+            ui.set_min_width(LIST_W);
+            let active = app.gaming.active;
+            let ab_label = if app.gaming.cfg.auto_boost {
+                format!("{} (ON)", tr(Tr::GamingAutoBoost))
+            } else {
+                tr(Tr::GamingAutoBoost).to_string()
+            };
+            if widgets::button(
+                ui,
+                &p,
+                &ab_label,
+                Some(Icon::Bolt),
+                widgets::BtnKind::Secondary,
+                true,
+            )
+            .clicked()
+            {
+                app.gaming.cfg.auto_boost = !app.gaming.cfg.auto_boost;
+                app.gaming.save();
+            }
+            ui.add_space(8.0);
+            if active {
+                if widgets::button(
+                    ui,
+                    &p,
+                    tr(Tr::GamingStopBtn),
+                    Some(Icon::Close),
+                    widgets::BtnKind::Danger,
+                    true,
+                )
+                .clicked()
+                {
+                    if let Some(ls) = app.gaming.end_boost() {
+                        app.toast(
+                            format!(
+                                "{} {} — {}",
+                                tr(Tr::GamingSessionEnded),
+                                ls.game,
+                                fmt_duration(ls.duration_secs)
+                            ),
+                            ToastKind::Info,
                         );
                     }
                 }
-            });
-            ui.add_space(4.0);
-            ui.label(
-                RichText::new(tr(Tr::GamingModeDesc))
-                    .font(font_reg(12.5))
-                    .color(p.text_2),
-            );
-
-            ui.add_space(16.0);
-            ui.separator();
-            ui.add_space(10.0);
-
-            ui.label(
-                RichText::new(tr(Tr::GamingAppliedActions))
-                    .font(font_semi(12.5))
-                    .color(p.text),
-            );
-            ui.add_space(4.0);
-            if app.gaming.notes.is_empty() && !app.gaming.active {
-                ui.label(
-                    RichText::new("—")
-                        .font(font_reg(13.0))
-                        .italics()
-                        .color(p.muted),
-                );
             } else {
-                egui::Grid::new("gaming_actions_grid")
-                    .num_columns(2)
-                    .spacing(vec2(10.0, 4.0))
-                    .show(ui, |ui| {
-                        for note in &app.gaming.notes {
-                            let icon = if note.ok { Icon::Check } else { Icon::Warn };
-                            let color = if note.ok { p.green } else { p.amber };
-                            let (irect, _) =
-                                ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                            let painter = ui.painter_at(irect);
-                            paint_icon(&painter, irect, icon, color, 1.0);
-                            ui.add_space(6.0);
-                            ui.label(
-                                RichText::new(&note.label)
-                                    .font(font_reg(12.5))
-                                    .color(if note.ok { p.text } else { p.text_2 }),
-                            );
-                            ui.end_row();
-                        }
-                    });
+                if widgets::button(
+                    ui,
+                    &p,
+                    tr(Tr::GamingBoostBtn),
+                    Some(Icon::Bolt),
+                    widgets::BtnKind::Primary,
+                    true,
+                )
+                .clicked()
+                {
+                    let procs = app.monitor.processes.clone();
+                    do_manual_boost(app, is_admin, &procs, self_pid);
+                }
             }
         });
+        ui.add_space(8.0);
 
-    ui.add_space(14.0);
+        // -----------------------------------------------------------------------
+        // Tarjeta principal: estado y acciones aplicadas
+        // -----------------------------------------------------------------------
+        Frame::new()
+            .fill(p.card)
+            .stroke(Stroke::new(1.0, p.border))
+            .corner_radius(10)
+            .inner_margin(Margin::same(16))
+            .show(ui, |ui| {
+                let active = app.gaming.active;
+                ui.horizontal(|ui| {
+                    let (irect, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
+                    let painter = ui.painter_at(irect);
+                    painter.rect_filled(
+                        irect,
+                        CornerRadius::same(5),
+                        with_alpha(if active { p.green } else { p.muted }, 22),
+                    );
+                    paint_icon(
+                        &painter,
+                        irect.shrink(4.0),
+                        if active { Icon::Bolt } else { Icon::Gamepad },
+                        if active { p.green } else { p.text_2 },
+                        1.1,
+                    );
+                    ui.add_space(8.0);
+                    ui.label(
+                        RichText::new(tr(Tr::GamingMode))
+                            .font(font_bold(15.0))
+                            .color(p.text),
+                    );
+                    if active {
+                        if let Some(name) = &app.gaming.game_name {
+                            ui.label(
+                                RichText::new(format!("— {}", name))
+                                    .font(font_reg(13.0))
+                                    .color(p.text_2),
+                            );
+                        }
+                        if let Some(started) = app.gaming.started {
+                            let secs = started.elapsed().as_secs();
+                            ui.label(
+                                RichText::new(format!("({}s)", secs))
+                                    .font(font_reg(12.0))
+                                    .color(p.muted),
+                            );
+                        }
+                    }
+                });
+                ui.add_space(4.0);
+                ui.label(
+                    RichText::new(tr(Tr::GamingModeDesc))
+                        .font(font_reg(12.5))
+                        .color(p.text_2),
+                );
 
-    // -----------------------------------------------------------------------
-    // Ajustes del boost
-    // -----------------------------------------------------------------------
-    boost_settings_card(app, &p, ui);
-    ui.add_space(14.0);
+                ui.add_space(16.0);
+                ui.separator();
+                ui.add_space(10.0);
 
-    // -----------------------------------------------------------------------
-    // Mis juegos
-    // -----------------------------------------------------------------------
-    games_list_card(app, &p, ui);
-    ui.add_space(14.0);
+                ui.label(
+                    RichText::new(tr(Tr::GamingAppliedActions))
+                        .font(font_semi(12.5))
+                        .color(p.text),
+                );
+                ui.add_space(4.0);
+                if app.gaming.notes.is_empty() && !app.gaming.active {
+                    ui.label(
+                        RichText::new("—")
+                            .font(font_reg(13.0))
+                            .italics()
+                            .color(p.muted),
+                    );
+                } else {
+                    egui::Grid::new("gaming_actions_grid")
+                        .num_columns(2)
+                        .spacing(vec2(10.0, 4.0))
+                        .show(ui, |ui| {
+                            for note in &app.gaming.notes {
+                                let icon = if note.ok { Icon::Check } else { Icon::Warn };
+                                let color = if note.ok { p.green } else { p.amber };
+                                let (irect, _) =
+                                    ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                                let painter = ui.painter_at(irect);
+                                paint_icon(&painter, irect, icon, color, 1.0);
+                                ui.add_space(6.0);
+                                ui.label(
+                                    RichText::new(&note.label)
+                                        .font(font_reg(12.5))
+                                        .color(if note.ok { p.text } else { p.text_2 }),
+                                );
+                                ui.end_row();
+                            }
+                        });
+                }
+            });
 
-    // -----------------------------------------------------------------------
-    // Apps en segundo plano
-    // -----------------------------------------------------------------------
-    bg_apps_card(app, &p, ui);
-    ui.add_space(14.0);
-
-    // -----------------------------------------------------------------------
-    // Última sesión
-    // -----------------------------------------------------------------------
-    if let Some(ls) = app.gaming.cfg.last_session.clone() {
-        last_session_card(ui, &p, &ls);
         ui.add_space(14.0);
-    }
 
-    // Modales.
-    add_game_modal(app);
-    edit_profile_modal(app, ui);
+        // -----------------------------------------------------------------------
+        // Ajustes del boost
+        // -----------------------------------------------------------------------
+        boost_settings_card(app, &p, ui);
+        ui.add_space(14.0);
+
+        // -----------------------------------------------------------------------
+        // Mis juegos
+        // -----------------------------------------------------------------------
+        games_list_card(app, &p, ui);
+        ui.add_space(14.0);
+
+        // -----------------------------------------------------------------------
+        // Apps en segundo plano
+        // -----------------------------------------------------------------------
+        bg_apps_card(app, &p, ui);
+        ui.add_space(14.0);
+
+        // -----------------------------------------------------------------------
+        // Ultima sesion
+        // -----------------------------------------------------------------------
+        if let Some(ls) = app.gaming.cfg.last_session.clone() {
+            last_session_card(ui, &p, &ls);
+            ui.add_space(14.0);
+        }
+
+        // Modales.
+        add_game_modal(app);
+        edit_profile_modal(app, ui);
+    });
 }
 
 fn fmt_duration(secs: u64) -> String {
@@ -658,7 +661,7 @@ fn bg_apps_card(app: &mut App, p: &Palette, ui: &mut Ui) {
         });
 }
 
-/// Tarjeta de la última sesión.
+/// Tarjeta de la ultima sesion.
 fn last_session_card(ui: &mut Ui, p: &Palette, ls: &LastSession) {
     Frame::new()
         .fill(p.card_2)
@@ -691,7 +694,7 @@ fn add_game_modal(app: &mut App) {
     if app.gaming_pick_exe.is_none() {
         return;
     }
-    let hwnd = 0; // sin owner; funciona como diálogo independiente.
+    let hwnd = 0; // sin owner; funciona como dialogo independiente.
     if let Some(path) = win::pick_exe_file(hwnd, None) {
         match app.gaming.add_manual(std::path::Path::new(&path)) {
             Ok(name) => {
@@ -705,7 +708,7 @@ fn add_game_modal(app: &mut App) {
             }
         }
     }
-    // pick_exe_file es síncrono: siempre devuelve o una ruta o None.
+    // pick_exe_file es sincronico: siempre devuelve o una ruta o None.
     app.gaming_pick_exe = None;
 }
 
@@ -750,7 +753,7 @@ fn edit_profile_modal(app: &mut App, ui: &mut Ui) {
             });
             ui.add_space(6.0);
 
-            // Plan de energía.
+            // Plan de energia.
             ui.horizontal(|ui| {
                 ui.label(tr(Tr::GamingPowerPlan));
                 egui::ComboBox::from_id_salt("gaming_edit_plan")
@@ -763,7 +766,7 @@ fn edit_profile_modal(app: &mut App, ui: &mut Ui) {
             });
             ui.add_space(6.0);
 
-            // Afinidad (texto simple, índices separados por coma).
+            // Afinidad (texto simple, indices separados por coma).
             ui.label(tr(Tr::GamingAffinity));
             let mut aff_str = draft
                 .affinity
