@@ -264,6 +264,7 @@ pub enum Tr {
     Cpu,
     Memory,
     Action,
+    ProcessCol,
     KillProcess,
     KillConfirmTitle,
     KillConfirmMsg,
@@ -324,6 +325,7 @@ pub enum Tr {
     EditionLabel,
     LibsLabel,
     LangLabel,
+    LangDesc,
 
     // Common
     Ok,
@@ -1237,6 +1239,10 @@ impl Translator {
         es.insert(Tr::LibsLabel, "sysinfo · egui/eframe · winreg");
         en.insert(Tr::LangLabel, "Language");
         es.insert(Tr::LangLabel, "Idioma");
+        en.insert(Tr::LangDesc, "Choose the interface language. The change applies instantly.");
+        es.insert(Tr::LangDesc, "Elige el idioma de la interfaz. El cambio se aplica al instante.");
+        en.insert(Tr::ProcessCol, "Process");
+        es.insert(Tr::ProcessCol, "Proceso");
 
         // Common
         en.insert(Tr::Ok, "OK");

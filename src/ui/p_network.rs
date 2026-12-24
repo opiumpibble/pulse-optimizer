@@ -3,11 +3,11 @@
 use crate::format::shorten;
 use crate::i18n::{tr, Tr};
 use crate::netops::{self, AdapterInfo, BenchResult};
-use crate::theme::{font_mono, font_reg, font_semi, mix, with_alpha, Palette};
+use crate::theme::{font_mono, font_reg, font_semi, mix, with_alpha};
 use crate::widgets::{self, paint_icon, Icon};
 use egui::{
     pos2, vec2, Align, Align2, Color32, CornerRadius, Frame, Layout, Margin, Rect, Sense, Shape,
-    Stroke, StrokeKind, Ui,
+    Stroke, Ui,
 };
 
 use super::App;
@@ -120,20 +120,20 @@ impl App {
             .show(ui, |ui| {
                 if !is_admin {
                     Frame::new()
-                        .fill(with_alpha(p.amber, 18))
-                        .stroke(Stroke::new(1.0, with_alpha(p.amber, 70)))
-                        .corner_radius(12)
-                        .inner_margin(Margin::symmetric(14, 10))
+                        .fill(with_alpha(p.amber, 12))
+                        .stroke(Stroke::new(1.0, with_alpha(p.amber, 46)))
+                        .corner_radius(8)
+                        .inner_margin(Margin::symmetric(12, 8))
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
-                                ui.spacing_mut().item_spacing.x = 10.0;
+                                ui.spacing_mut().item_spacing.x = 8.0;
                                 let (r, _) =
-                                    ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
+                                    ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
                                 paint_icon(ui.painter(), r, Icon::Shield, p.amber, 1.1);
                                 ui.add(
                                     egui::Label::new(
                                         egui::RichText::new(tr(Tr::AdminBannerNetwork))
-                                            .font(font_reg(12.5))
+                                            .font(font_reg(12.0))
                                             .color(p.text),
                                     )
                                     .wrap(),
@@ -163,7 +163,7 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new(tr(Tr::NetworkTitle))
-                            .font(font_semi(15.0))
+                            .font(font_semi(13.0))
                             .color(p.text),
                     );
                     ui.add_space(4.0);
@@ -173,7 +173,7 @@ impl App {
                             adapters.len(),
                             tr(Tr::AdaptersConnected)
                         ))
-                        .font(font_reg(12.0))
+                        .font(font_reg(11.5))
                         .color(p.muted),
                     );
                     if loading_adapters {
@@ -221,32 +221,26 @@ impl App {
                         ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
                         // Adapter header
                         ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 12.0;
+                            ui.spacing_mut().item_spacing.x = 10.0;
                             let (irect, _) =
-                                ui.allocate_exact_size(vec2(42.0, 42.0), Sense::hover());
+                                ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
                             let painter = ui.painter_at(irect);
                             painter.rect_filled(
                                 irect,
-                                CornerRadius::same(12),
-                                with_alpha(p.cyan, 28),
+                                CornerRadius::same(8),
+                                with_alpha(p.cyan, 22),
                             );
-                            painter.rect_stroke(
-                                irect,
-                                CornerRadius::same(12),
-                                Stroke::new(1.0, with_alpha(p.cyan, 55)),
-                                StrokeKind::Inside,
-                            );
-                            paint_icon(&painter, irect.shrink(11.0), Icon::Globe, p.cyan, 1.0);
+                            paint_icon(&painter, irect.shrink(9.0), Icon::Globe, p.cyan, 1.0);
                             ui.vertical(|ui| {
-                                ui.spacing_mut().item_spacing.y = 1.0;
+                                ui.spacing_mut().item_spacing.y = 0.0;
                                 ui.label(
                                     egui::RichText::new(&a.name)
-                                        .font(font_semi(15.5))
+                                        .font(font_semi(14.0))
                                         .color(p.text),
                                 );
                                 ui.label(
                                     egui::RichText::new(shorten(&a.desc, 78))
-                                        .font(font_reg(11.5))
+                                        .font(font_reg(11.0))
                                         .color(p.muted),
                                 );
                             });
@@ -468,51 +462,51 @@ impl App {
                                 Some(_) => p.accent,
                             };
                             // Ranking
-                            let rank_c = pos2(rect.left() + 16.0, cy);
-                            painter.circle_filled(rank_c, 11.0, with_alpha(color, 30));
+                            let rank_c = pos2(rect.left() + 14.0, cy);
+                            painter.circle_filled(rank_c, 10.0, with_alpha(color, 22));
                             painter.text(
                                 rank_c,
                                 Align2::CENTER_CENTER,
                                 format!("{}", pos + 1),
-                                font_semi(11.5),
+                                font_semi(10.5),
                                 color,
                             );
                             // Name + server
                             painter.text(
-                                pos2(rect.left() + 38.0, cy - 8.0),
+                                pos2(rect.left() + 34.0, cy - 7.5),
                                 Align2::LEFT_CENTER,
                                 r.label,
-                                font_semi(13.0),
+                                font_semi(12.5),
                                 p.text,
                             );
                             painter.text(
-                                pos2(rect.left() + 38.0, cy + 9.0),
+                                pos2(rect.left() + 34.0, cy + 8.0),
                                 Align2::LEFT_CENTER,
                                 r.server,
-                                font_mono(10.5),
+                                font_mono(10.0),
                                 p.muted,
                             );
                             // Bar
-                            let bar_left = rect.left() + 170.0;
-                            let bar_right = rect.right() - 118.0;
+                            let bar_left = rect.left() + 160.0;
+                            let bar_right = rect.right() - 112.0;
                             let bar_w = (bar_right - bar_left).max(60.0);
                             let bar_rect =
-                                Rect::from_min_size(pos2(bar_left, cy - 4.0), vec2(bar_w, 8.0));
+                                Rect::from_min_size(pos2(bar_left, cy - 2.5), vec2(bar_w, 5.0));
                             painter.rect_filled(
                                 bar_rect,
-                                CornerRadius::same(4),
-                                with_alpha(p.text, 16),
+                                CornerRadius::same(2),
+                                with_alpha(p.text, 14),
                             );
                             if let Some(ms) = r.ms {
                                 let frac = ((ms / max_ms) as f32).clamp(0.04, 1.0);
                                 let fill =
-                                    Rect::from_min_size(bar_rect.min, vec2(bar_w * frac, 8.0));
-                                painter.rect_filled(fill, CornerRadius::same(4), color);
+                                    Rect::from_min_size(bar_rect.min, vec2(bar_w * frac, 5.0));
+                                painter.rect_filled(fill, CornerRadius::same(2), color);
                                 painter.text(
                                     pos2(rect.right() - 8.0, cy),
                                     Align2::RIGHT_CENTER,
                                     format!("{:.0} ms", ms),
-                                    font_semi(13.0),
+                                    font_semi(12.5),
                                     color,
                                 );
                             } else {

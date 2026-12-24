@@ -75,37 +75,35 @@ fn paint_check(
     enabled: bool,
     hovered: bool,
 ) {
-    let cr = CornerRadius::same(6);
+    let cr = CornerRadius::same(4);
     let accent = if enabled {
         p.accent
     } else {
-        with_alpha(p.accent, 110)
+        with_alpha(p.accent, 90)
     };
     let fill = mix(p.card_2, accent, t);
     let stroke_col = if t > 0.5 {
-        with_alpha(accent, 200)
+        accent
     } else if enabled && hovered {
-        with_alpha(p.accent, 170)
-    } else if enabled {
         p.border_strong
     } else {
         p.border
     };
     painter.rect_filled(rect, cr, fill);
-    painter.rect_stroke(rect, cr, Stroke::new(1.2, stroke_col), StrokeKind::Inside);
+    painter.rect_stroke(rect, cr, Stroke::new(1.0, stroke_col), StrokeKind::Inside);
     if t > 0.05 {
         let base = if enabled {
             p.on_accent
         } else {
-            with_alpha(p.on_accent, 150)
+            with_alpha(p.on_accent, 130)
         };
         let c = with_alpha(base, (t * 255.0) as u8);
         let pts = vec![
-            pos2(rect.left() + 5.6, rect.top() + 11.4),
-            pos2(rect.left() + 9.3, rect.top() + 15.0),
-            pos2(rect.left() + 16.4, rect.top() + 7.4),
+            pos2(rect.left() + 4.6, rect.top() + 9.2),
+            pos2(rect.left() + 7.6, rect.top() + 12.2),
+            pos2(rect.left() + 13.4, rect.top() + 6.0),
         ];
-        painter.add(Shape::line(pts, Stroke::new(2.2, c)));
+        painter.add(Shape::line(pts, Stroke::new(2.0, c)));
     }
 }
 
@@ -118,24 +116,24 @@ fn summary_block(
     sub: &str,
     color: Color32,
 ) {
-    let (rect, _) = ui.allocate_exact_size(vec2(width, 62.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(width, 58.0), Sense::hover());
     let painter = ui.painter_at(rect);
     painter.text(
-        pos2(rect.left(), rect.top() + 10.0),
+        pos2(rect.left(), rect.top() + 9.0),
         Align2::LEFT_CENTER,
         label,
         font_semi(10.5),
         p.muted,
     );
     painter.text(
-        pos2(rect.left(), rect.top() + 31.0),
+        pos2(rect.left(), rect.top() + 29.0),
         Align2::LEFT_CENTER,
         value,
-        font_bold(20.0),
+        font_bold(18.0),
         color,
     );
     painter.text(
-        pos2(rect.left(), rect.top() + 52.0),
+        pos2(rect.left(), rect.top() + 48.0),
         Align2::LEFT_CENTER,
         sub,
         font_reg(11.0),
@@ -366,13 +364,13 @@ impl App {
                 if cleaning {
                     ui.ctx().request_repaint();
                 }
-                ui.add_space(14.0);
+                ui.add_space(12.0);
 
                 // ---- Lista de categorías ----
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new(tr(Tr::Categories))
-                            .font(font_semi(14.0))
+                            .font(font_semi(13.0))
                             .color(p.text),
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -406,11 +404,11 @@ impl App {
                 Frame::new()
                     .fill(p.card)
                     .stroke(Stroke::new(1.0, p.border))
-                    .corner_radius(16)
-                    .inner_margin(Margin::same(8))
+                    .corner_radius(10)
+                    .inner_margin(Margin::same(6))
                     .show(ui, |ui| {
                         let is_admin = self.is_admin;
-                        let row_h = 76.0;
+                        let row_h = 64.0;
                         let count = self.cu.cats.len();
                         for (idx, c) in self.cu.cats.iter().enumerate() {
                             let selectable = matches!(c.status, CatStatus::Ready)
@@ -431,8 +429,8 @@ impl App {
                             let cy = rect.center().y;
                             let color = cat_color(c.def.id, &p);
                             let cb_rect = Rect::from_center_size(
-                                pos2(rect.left() + 28.0, cy),
-                                vec2(22.0, 22.0),
+                                pos2(rect.left() + 24.0, cy),
+                                vec2(18.0, 18.0),
                             );
                             let cb_resp = ui.interact(
                                 cb_rect,
@@ -446,13 +444,13 @@ impl App {
                             if ui.is_rect_visible(rect) {
                                 let painter = ui.painter_at(rect);
                                 let hovered = row_resp.hovered();
-                                let cr = CornerRadius::same(12);
+                                let cr = CornerRadius::same(7);
                                 if c.sel && selectable {
-                                    painter.rect_filled(rect, cr, with_alpha(p.accent, 12));
+                                    painter.rect_filled(rect, cr, with_alpha(p.accent, 14));
                                     painter.rect_stroke(
                                         rect,
                                         cr,
-                                        Stroke::new(1.0, with_alpha(p.accent, 46)),
+                                        Stroke::new(1.0, with_alpha(p.accent, 56)),
                                         StrokeKind::Inside,
                                     );
                                 } else if hovered {
@@ -473,36 +471,30 @@ impl App {
 
                                 // Icono
                                 let tile = Rect::from_center_size(
-                                    pos2(rect.left() + 78.0, cy),
-                                    vec2(40.0, 40.0),
+                                    pos2(rect.left() + 66.0, cy),
+                                    vec2(32.0, 32.0),
                                 );
                                 painter.rect_filled(
                                     tile,
-                                    CornerRadius::same(11),
-                                    with_alpha(color, 28),
-                                );
-                                painter.rect_stroke(
-                                    tile,
-                                    CornerRadius::same(11),
-                                    Stroke::new(1.0, with_alpha(color, 55)),
-                                    StrokeKind::Inside,
+                                    CornerRadius::same(8),
+                                    with_alpha(color, 22),
                                 );
                                 paint_icon(
                                     &painter,
-                                    tile.shrink(10.0),
+                                    tile.shrink(8.5),
                                     cat_icon(c.def.id),
                                     color,
                                     1.0,
                                 );
 
                                 // Textos
-                                let name_x = rect.left() + 110.0;
+                                let name_x = rect.left() + 92.0;
                                 let busy =
                                     matches!(c.status, CatStatus::Scanning | CatStatus::Cleaning);
                                 let right_edge = if busy {
-                                    rect.right() - 52.0
+                                    rect.right() - 42.0
                                 } else {
-                                    rect.right() - 18.0
+                                    rect.right() - 14.0
                                 };
                                 let name_color = if matches!(c.status, CatStatus::Idle) {
                                     p.muted
@@ -511,35 +503,35 @@ impl App {
                                 };
                                 let g = painter.layout_no_wrap(
                                     c.def.name.to_string(),
-                                    font_semi(14.5),
+                                    font_semi(13.5),
                                     name_color,
                                 );
                                 painter.galley(
-                                    pos2(name_x, cy - 13.0 - g.size().y / 2.0),
+                                    pos2(name_x, cy - 10.5 - g.size().y / 2.0),
                                     g.clone(),
                                     name_color,
                                 );
                                 if c.def.needs_admin && !is_admin {
                                     let lrect = Rect::from_center_size(
-                                        pos2(name_x + g.size().x + 13.0, cy - 13.0),
-                                        vec2(13.0, 13.0),
+                                        pos2(name_x + g.size().x + 12.0, cy - 10.5),
+                                        vec2(12.0, 12.0),
                                     );
                                     paint_icon(&painter, lrect, Icon::Lock, p.amber, 1.05);
                                     painter.text(
-                                        pos2(name_x + g.size().x + 23.0, cy - 13.0),
+                                        pos2(name_x + g.size().x + 21.0, cy - 10.5),
                                         Align2::LEFT_CENTER,
                                         tr(Tr::AdminRequired),
-                                        font_semi(10.5),
+                                        font_semi(10.0),
                                         p.amber,
                                     );
                                 }
-                                let desc_avail = (rect.right() - 130.0 - name_x).max(80.0);
-                                let max_chars = ((desc_avail / 6.05) as usize).max(24);
+                                let desc_avail = (rect.right() - 120.0 - name_x).max(80.0);
+                                let max_chars = ((desc_avail / 5.9) as usize).max(24);
                                 painter.text(
-                                    pos2(name_x, cy + 10.0),
+                                    pos2(name_x, cy + 9.0),
                                     Align2::LEFT_CENTER,
                                     shorten(c.def.desc, max_chars),
-                                    font_reg(12.0),
+                                    font_reg(11.5),
                                     p.muted,
                                 );
 
@@ -620,26 +612,26 @@ impl App {
                                     }
                                 };
                                 painter.text(
-                                    pos2(right_edge, cy - 10.0),
+                                    pos2(right_edge, cy - 9.0),
                                     Align2::RIGHT_CENTER,
                                     main,
-                                    font_semi(14.5),
+                                    font_semi(13.5),
                                     main_color,
                                 );
                                 if !sub.is_empty() {
                                     painter.text(
-                                        pos2(right_edge, cy + 10.0),
+                                        pos2(right_edge, cy + 9.0),
                                         Align2::RIGHT_CENTER,
                                         sub,
-                                        font_reg(11.0),
+                                        font_reg(10.5),
                                         p.muted,
                                     );
                                 }
                                 if is_busy {
                                     paint_spinner(
                                         &painter,
-                                        pos2(rect.right() - 28.0, cy),
-                                        8.0,
+                                        pos2(rect.right() - 24.0, cy),
+                                        7.0,
                                         p.accent,
                                         time,
                                     );
@@ -655,9 +647,9 @@ impl App {
                                     Sense::hover(),
                                 );
                                 ui.painter().hline(
-                                    (srect.left() + 16.0)..=(srect.right() - 16.0),
+                                    (srect.left() + 12.0)..=(srect.right() - 12.0),
                                     srect.center().y,
-                                    Stroke::new(1.0, with_alpha(p.text, 10)),
+                                    Stroke::new(1.0, with_alpha(p.text, 9)),
                                 );
                             }
                         }

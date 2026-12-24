@@ -5,7 +5,6 @@ use crate::power::PowerKind;
 use crate::theme::{font_bold, font_reg, font_semi, mix, with_alpha, Palette};
 use crate::tweaks::{self, Category, Risk, Tweak, TweakStatus};
 use crate::widgets::{self, paint_icon, Icon};
-use egui::epaint::Shadow;
 use egui::{
     vec2, Align, Align2, Color32, CornerRadius, Frame, Layout, Margin, Rect, Sense, Stroke,
     StrokeKind, Ui,
@@ -38,7 +37,7 @@ fn power_option(
     enabled: bool,
 ) -> bool {
     let (rect, resp) = ui.allocate_exact_size(
-        vec2(width, 46.0),
+        vec2(width, 40.0),
         if enabled {
             Sense::click()
         } else {
@@ -52,16 +51,19 @@ fn power_option(
     });
     if ui.is_rect_visible(rect) {
         let painter = ui.painter_at(rect);
-        let cr = CornerRadius::same(12);
+        let cr = CornerRadius::same(8);
         let hovered = enabled && resp.hovered();
+        let t = ui
+            .ctx()
+            .animate_bool_responsive(resp.id.with("pwr"), hovered);
         let (fill, stroke_c, text_c) = if selected {
             (
-                with_alpha(p.accent, 30),
-                with_alpha(p.accent, 180),
+                with_alpha(p.accent, 24),
+                with_alpha(p.accent, 110),
                 p.accent,
             )
         } else if hovered {
-            (p.card_hover, with_alpha(p.text, 70), p.text)
+            (mix(p.card_2, p.card_hover, t), p.border_strong, p.text)
         } else {
             (p.card_2, p.border, p.text_2)
         };
@@ -74,25 +76,25 @@ fn power_option(
             PowerKind::Ultimate => Icon::Sparkles,
         };
         let irect = Rect::from_center_size(
-            egui::pos2(rect.left() + 26.0, rect.center().y),
-            vec2(18.0, 18.0),
+            egui::pos2(rect.left() + 21.0, rect.center().y),
+            vec2(16.0, 16.0),
         );
         paint_icon(&painter, irect, icon, text_c, 1.0);
         painter.text(
-            egui::pos2(rect.left() + 44.0, rect.center().y),
+            egui::pos2(rect.left() + 37.0, rect.center().y),
             Align2::LEFT_CENTER,
             kind.label(),
             if selected {
-                font_semi(13.0)
+                font_semi(12.5)
             } else {
-                font_reg(13.0)
+                font_reg(12.5)
             },
             text_c,
         );
         if selected {
             let check = Rect::from_center_size(
-                egui::pos2(rect.right() - 20.0, rect.center().y),
-                vec2(15.0, 15.0),
+                egui::pos2(rect.right() - 17.0, rect.center().y),
+                vec2(13.0, 13.0),
             );
             paint_icon(&painter, check, Icon::Check, p.accent, 1.2);
         }
@@ -161,13 +163,13 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new(tr(Tr::QuickProfiles))
-                            .font(font_semi(15.0))
+                            .font(font_semi(13.0))
                             .color(p.text),
                     );
                     ui.add_space(4.0);
                     ui.label(
                         egui::RichText::new(tr(Tr::ProfilesDesc))
-                            .font(font_reg(12.0))
+                            .font(font_reg(11.5))
                             .color(p.muted),
                     );
                 });
@@ -200,37 +202,25 @@ impl App {
                                             p.border
                                         },
                                     ))
-                                    .corner_radius(16)
+                                    .corner_radius(10)
                                     .inner_margin(Margin::same(14))
-                                    .shadow(Shadow {
-                                        offset: [0, 6],
-                                        blur: 18,
-                                        spread: 0,
-                                        color: Color32::from_black_alpha(56),
-                                    })
                                     .show(ui, |ui| {
-                                        ui.set_min_height(128.0);
+                                        ui.set_min_height(118.0);
                                         ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
                                         ui.horizontal(|ui| {
                                             let (irect, _) = ui.allocate_exact_size(
-                                                vec2(38.0, 38.0),
+                                                vec2(32.0, 32.0),
                                                 Sense::hover(),
                                             );
                                             let painter = ui.painter_at(irect);
                                             painter.rect_filled(
                                                 irect,
-                                                CornerRadius::same(11),
-                                                with_alpha(color, 30),
-                                            );
-                                            painter.rect_stroke(
-                                                irect,
-                                                CornerRadius::same(11),
-                                                Stroke::new(1.0, with_alpha(color, 60)),
-                                                StrokeKind::Inside,
+                                                CornerRadius::same(8),
+                                                with_alpha(color, 22),
                                             );
                                             paint_icon(
                                                 &painter,
-                                                irect.shrink(10.0),
+                                                irect.shrink(9.0),
                                                 profile_icon(profile.id),
                                                 color,
                                                 1.05,
@@ -239,7 +229,7 @@ impl App {
                                                 ui.spacing_mut().item_spacing.y = 1.0;
                                                 ui.label(
                                                     egui::RichText::new(profile.name)
-                                                        .font(font_semi(14.5))
+                                                        .font(font_semi(13.5))
                                                         .color(p.text),
                                                 );
                                                 ui.label(
@@ -247,7 +237,7 @@ impl App {
                                                         "{applied}/{total} {}",
                                                         tr(Tr::Applied)
                                                     ))
-                                                    .font(font_reg(11.0))
+                                                    .font(font_reg(10.5))
                                                     .color(if applied > 0 {
                                                         color
                                                     } else {
@@ -273,7 +263,7 @@ impl App {
                                         ui.add(
                                             egui::Label::new(
                                                 egui::RichText::new(profile.desc)
-                                                    .font(font_reg(12.0))
+                                                    .font(font_reg(11.5))
                                                     .color(p.text_2),
                                             )
                                             .wrap(),
@@ -313,7 +303,7 @@ impl App {
                         );
                     }
                 });
-                ui.add_space(16.0);
+                ui.add_space(12.0);
 
                 // ---------------------------------------------------------------
                 // Plan de energía
@@ -368,7 +358,7 @@ impl App {
                     );
                     let _ = backup_count;
                 });
-                ui.add_space(16.0);
+                ui.add_space(12.0);
 
                 // ---------------------------------------------------------------
                 // Ajustes del sistema
@@ -376,7 +366,7 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new(tr(Tr::SystemTweaks))
-                            .font(font_semi(15.0))
+                            .font(font_semi(13.0))
                             .color(p.text),
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -453,21 +443,15 @@ impl App {
                                         .stroke(Stroke::new(
                                             1.0,
                                             if status == TweakStatus::Active {
-                                                with_alpha(p.accent, 70)
+                                                with_alpha(p.accent, 90)
                                             } else {
                                                 p.border
                                             },
                                         ))
-                                        .corner_radius(16)
-                                        .inner_margin(Margin::same(14))
-                                        .shadow(Shadow {
-                                            offset: [0, 6],
-                                            blur: 18,
-                                            spread: 0,
-                                            color: Color32::from_black_alpha(48),
-                                        })
+                                        .corner_radius(10)
+                                        .inner_margin(Margin::same(12))
                                         .show(ui, |ui| {
-                                            ui.spacing_mut().item_spacing = vec2(8.0, 7.0);
+                                            ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
                                             let text_w = (ui.available_width() - 56.0).max(120.0);
                                             ui.horizontal(|ui| {
                                                 ui.spacing_mut().item_spacing.x = 8.0;
@@ -480,7 +464,7 @@ impl App {
                                                         ui.add(
                                                             egui::Label::new(
                                                                 egui::RichText::new(t.name)
-                                                                    .font(font_semi(14.0))
+                                                                    .font(font_semi(13.5))
                                                                     .color(p.text),
                                                             )
                                                             .wrap(),
@@ -488,7 +472,7 @@ impl App {
                                                         ui.add(
                                                             egui::Label::new(
                                                                 egui::RichText::new(t.desc)
-                                                                    .font(font_reg(12.0))
+                                                                    .font(font_reg(11.5))
                                                                     .color(p.text_2),
                                                             )
                                                             .wrap(),

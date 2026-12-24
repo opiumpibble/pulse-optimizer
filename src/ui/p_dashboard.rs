@@ -1,7 +1,6 @@
 //! Dashboard page: real-time system status and quick actions.
 
 use crate::i18n::{tr, Tr};
-use egui::epaint::Shadow;
 use egui::{
     vec2, Align, Align2, Color32, Context, CornerRadius, Frame, Layout, Margin, Rect, Sense,
     Stroke, StrokeKind, Ui,
@@ -64,57 +63,44 @@ fn paint_stat(ui: &mut Ui, p: &Palette, size: egui::Vec2, st: Stat<'_>) {
         return;
     }
     let painter = ui.painter_at(rect);
-    let cr = CornerRadius::same(16);
-    let shadow = Shadow {
-        offset: [0, 6],
-        blur: 18,
-        spread: 0,
-        color: Color32::from_black_alpha(56),
-    };
-    painter.add(shadow.as_shape(rect, cr));
-    let hovered = resp.hovered();
-    let fill = if hovered {
-        mix(p.card, p.card_hover, 0.35)
-    } else {
-        p.card
-    };
-    painter.rect_filled(rect, cr, fill);
+    let cr = CornerRadius::same(10);
+    let hover_t = ui
+        .ctx()
+        .animate_bool_responsive(resp.id.with("stat"), resp.hovered());
+    painter.rect_filled(rect, cr, mix(p.card, p.card_hover, hover_t * 0.7));
     painter.rect_stroke(
         rect,
         cr,
-        Stroke::new(1.0, if hovered { p.border_strong } else { p.border }),
+        Stroke::new(1.0, mix(p.border, p.border_strong, hover_t)),
         StrokeKind::Inside,
     );
 
     // Título
-    let (irect, _) = (
-        Rect::from_min_size(
-            egui::pos2(rect.left() + 16.0, rect.top() + 14.0),
-            vec2(15.0, 15.0),
-        ),
-        (),
+    let irect = Rect::from_min_size(
+        egui::pos2(rect.left() + 14.0, rect.top() + 13.0),
+        vec2(14.0, 14.0),
     );
     paint_icon(&painter, irect, st.icon, st.color, 1.0);
     painter.text(
-        egui::pos2(rect.left() + 38.0, rect.top() + 21.5),
+        egui::pos2(rect.left() + 34.0, rect.top() + 20.0),
         Align2::LEFT_CENTER,
         st.title,
-        font_semi(11.5),
+        font_semi(11.0),
         p.text_2,
     );
 
     // Valor principal (recortado para no invadir el anillo)
-    let max_main_w = (rect.width() - 16.0 - 78.0).max(40.0);
-    let max_main_chars = ((max_main_w / (st.main_size * 0.615)).floor() as usize).max(3);
+    let max_main_w = (rect.width() - 14.0 - 72.0).max(40.0);
+    let max_main_chars = ((max_main_w / (st.main_size * 0.60)).floor() as usize).max(3);
     painter.text(
-        egui::pos2(rect.left() + 16.0, rect.top() + 66.0),
+        egui::pos2(rect.left() + 14.0, rect.top() + 52.0),
         Align2::LEFT_CENTER,
         shorten(&st.main, max_main_chars),
         font_bold(st.main_size),
         p.text,
     );
     painter.text(
-        egui::pos2(rect.left() + 16.0, rect.top() + 94.0),
+        egui::pos2(rect.left() + 14.0, rect.top() + 78.0),
         Align2::LEFT_CENTER,
         &st.sub,
         font_reg(11.5),
@@ -122,7 +108,7 @@ fn paint_stat(ui: &mut Ui, p: &Palette, size: egui::Vec2, st: Stat<'_>) {
     );
     if !st.sub2.is_empty() {
         painter.text(
-            egui::pos2(rect.left() + 16.0, rect.top() + 110.0),
+            egui::pos2(rect.left() + 14.0, rect.top() + 94.0),
             Align2::LEFT_CENTER,
             &st.sub2,
             font_reg(10.5),
@@ -130,25 +116,25 @@ fn paint_stat(ui: &mut Ui, p: &Palette, size: egui::Vec2, st: Stat<'_>) {
         );
     }
 
-    // Anillo
-    let center = egui::pos2(rect.right() - 43.0, rect.top() + 78.0);
-    let radius = 25.0;
+    // Anillo (plano, sin halo)
+    let center = egui::pos2(rect.right() - 38.0, rect.top() + 68.0);
+    let radius = 21.0;
     paint_ring(
         &painter,
         center,
         radius,
-        6.5,
+        4.5,
         st.frac.unwrap_or(0.0),
         st.ring_color,
-        with_alpha(p.text, 22),
-        st.frac.unwrap_or(0.0) > 0.0,
+        with_alpha(p.text, 18),
+        false,
     );
     if let Some(f) = st.frac {
         painter.text(
             center,
             Align2::CENTER_CENTER,
             format!("{:.0}%", (f * 100.0).clamp(0.0, 100.0)),
-            font_semi(11.5),
+            font_semi(10.5),
             p.text,
         );
     }
@@ -165,7 +151,7 @@ fn action_tile(
 ) -> bool {
     let width = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(
-        vec2(width, 60.0),
+        vec2(width, 52.0),
         if busy { Sense::hover() } else { Sense::click() },
     );
     let resp = resp.on_hover_cursor(if busy {
@@ -175,40 +161,36 @@ fn action_tile(
     });
     if ui.is_rect_visible(rect) {
         let painter = ui.painter_at(rect);
-        let cr = CornerRadius::same(12);
+        let cr = CornerRadius::same(8);
         let hovered = !busy && resp.hovered();
-        painter.rect_filled(rect, cr, if hovered { p.card_hover } else { p.card_2 });
+        let t = ui
+            .ctx()
+            .animate_bool_responsive(resp.id.with("act"), hovered);
+        painter.rect_filled(rect, cr, mix(p.card_2, p.card_hover, t));
         painter.rect_stroke(
             rect,
             cr,
-            Stroke::new(
-                1.0,
-                if hovered {
-                    with_alpha(p.accent, 120)
-                } else {
-                    p.border
-                },
-            ),
+            Stroke::new(1.0, mix(p.border, p.border_strong, t)),
             StrokeKind::Inside,
         );
         // Icono
         let tile = Rect::from_min_size(
-            egui::pos2(rect.left() + 10.0, rect.center().y - 18.0),
-            vec2(36.0, 36.0),
+            egui::pos2(rect.left() + 10.0, rect.center().y - 14.0),
+            vec2(28.0, 28.0),
         );
-        painter.rect_filled(tile, CornerRadius::same(10), with_alpha(color, 30));
-        paint_icon(&painter, tile.shrink(9.0), ic, color, 1.0);
+        painter.rect_filled(tile, CornerRadius::same(7), with_alpha(color, 22));
+        paint_icon(&painter, tile.shrink(7.0), ic, color, 1.0);
         painter.text(
-            egui::pos2(rect.left() + 58.0, rect.center().y - 9.0),
+            egui::pos2(rect.left() + 48.0, rect.center().y - 8.0),
             Align2::LEFT_CENTER,
             title,
-            font_semi(13.5),
+            font_semi(13.0),
             p.text,
         );
         // Subtítulo (recortado al ancho disponible)
-        let max_chars = (((rect.width() - 86.0) / 6.0).floor() as usize).clamp(20, 64);
+        let max_chars = (((rect.width() - 76.0) / 5.8).floor() as usize).clamp(20, 64);
         painter.text(
-            egui::pos2(rect.left() + 58.0, rect.center().y + 10.0),
+            egui::pos2(rect.left() + 48.0, rect.center().y + 9.0),
             Align2::LEFT_CENTER,
             shorten(subtitle, max_chars),
             font_reg(11.5),
@@ -217,13 +199,13 @@ fn action_tile(
         if busy {
             // Arco giratorio dibujado a la derecha
             let spin_rect = Rect::from_center_size(
-                egui::pos2(rect.right() - 22.0, rect.center().y),
-                vec2(18.0, 18.0),
+                egui::pos2(rect.right() - 20.0, rect.center().y),
+                vec2(16.0, 16.0),
             );
             let sp = ui.painter_at(spin_rect);
             let center = spin_rect.center();
-            let radius = 7.0;
-            sp.circle_stroke(center, radius, Stroke::new(2.2, with_alpha(p.text, 28)));
+            let radius = 6.5;
+            sp.circle_stroke(center, radius, Stroke::new(2.0, with_alpha(p.text, 24)));
             let t = ui.ctx().input(|i| i.time) as f32;
             let start = t * 4.2;
             let mut pts: Vec<egui::Pos2> = Vec::new();
@@ -234,18 +216,18 @@ fn action_tile(
                     center.y + radius * a.sin(),
                 ));
             }
-            sp.add(egui::Shape::line(pts, Stroke::new(2.2, color)));
+            sp.add(egui::Shape::line(pts, Stroke::new(2.0, color)));
             ui.ctx().request_repaint();
         } else {
             let chev = Rect::from_center_size(
-                egui::pos2(rect.right() - 22.0, rect.center().y),
-                vec2(16.0, 16.0),
+                egui::pos2(rect.right() - 18.0, rect.center().y),
+                vec2(14.0, 14.0),
             );
             paint_icon(
                 &painter,
                 chev,
                 Icon::ChevronRight,
-                if hovered { p.accent } else { p.muted },
+                mix(p.muted, p.text, t),
                 1.0,
             );
         }
@@ -264,22 +246,22 @@ impl App {
             Frame::new()
                 .fill(p.card)
                 .stroke(Stroke::new(1.0, p.border))
-                .corner_radius(10)
-                .inner_margin(Margin::symmetric(12, 8))
+                .corner_radius(6)
+                .inner_margin(Margin::symmetric(10, 5))
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 8.0;
-                        let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                        ui.spacing_mut().item_spacing.x = 6.0;
+                        let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
                         paint_icon(ui.painter(), r, Icon::Clock, p.accent, 1.0);
                         ui.label(
                             egui::RichText::new(format!("{} {uptime}", tr(Tr::UptimeLabel)))
-                                .font(font_semi(12.0))
+                                .font(font_semi(11.5))
                                 .color(p.text_2),
                         );
                     });
                 });
         });
-        ui.add_space(16.0);
+        ui.add_space(14.0);
 
         egui::ScrollArea::vertical()
             .id_salt("dash_scroll")
@@ -287,9 +269,9 @@ impl App {
             .show(ui, |ui| {
                 // ---- Tarjetas de estado ----
                 let avail = ui.available_width();
-                let gap = 14.0;
+                let gap = 12.0;
                 let w = widgets::col_width(avail, 4, gap);
-                let h = 128.0;
+                let h = 120.0;
 
                 let cpu_frac = (self.monitor.cpu_usage / 100.0).clamp(0.0, 1.0);
                 let cpu_color = load_color(cpu_frac, &p);
@@ -433,7 +415,7 @@ impl App {
                     paint_stat(ui, &p, vec2(w, h), gpu_stat);
                     paint_stat(ui, &p, vec2(w, h), disk_stat);
                 });
-                ui.add_space(14.0);
+                ui.add_space(12.0);
 
                 // ---- Gráfica en tiempo real ----
                 let cpu_series = self.monitor.cpu_series(|s| s.cpu);
@@ -488,12 +470,12 @@ impl App {
                             name: "GPU",
                         });
                     }
-                    widgets::line_chart(ui, &p, 186.0, &series);
+                    widgets::line_chart(ui, &p, 168.0, &series);
                 });
-                ui.add_space(14.0);
+                ui.add_space(12.0);
 
                 // ---- Columnas inferiores ----
-                let gap = 14.0;
+                let gap = 12.0;
                 let avail = ui.available_width();
                 let w_left = ((avail - gap) * 0.56).floor();
                 let w_right = (avail - gap - w_left).floor();
@@ -666,83 +648,72 @@ impl App {
         let mut do_bin = false;
         let mut do_dns = false;
         let mut go_clean = false;
-        Frame::new()
-            .fill(p.card)
-            .stroke(Stroke::new(1.0, p.border))
-            .corner_radius(16)
-            .inner_margin(Margin::same(16))
-            .shadow(Shadow {
-                offset: [0, 6],
-                blur: 18,
-                spread: 0,
-                color: Color32::from_black_alpha(56),
-            })
-            .show(ui, |ui| {
-                widgets::card_title(ui, &p, tr(Tr::QuickActions), Some(Icon::Bolt), p.amber);
-                ui.add_space(2.0);
-                ui.label(
-                    egui::RichText::new(tr(Tr::AdminTip))
-                        .font(font_reg(12.0))
-                        .color(p.text_2),
-                );
-                ui.add_space(10.0);
-                ui.spacing_mut().item_spacing.y = 8.0;
+        widgets::card_frame(&p).show(ui, |ui| {
+            widgets::card_title(ui, &p, tr(Tr::QuickActions), Some(Icon::Bolt), p.amber);
+            ui.add_space(2.0);
+            ui.label(
+                egui::RichText::new(tr(Tr::AdminTip))
+                    .font(font_reg(11.5))
+                    .color(p.text_2),
+            );
+            ui.add_space(8.0);
+            ui.spacing_mut().item_spacing.y = 6.0;
 
-                if action_tile(
-                    ui,
-                    &p,
-                    Icon::Memory,
-                    p.violet,
-                    tr(Tr::ActionFreeRam),
-                    if ram_busy {
-                        tr(Tr::Loading)
-                    } else {
-                        tr(Tr::ActionFreeRamDesc)
-                    },
-                    ram_busy,
-                ) {
-                    do_ram = true;
-                }
-                if action_tile(
-                    ui,
-                    &p,
-                    Icon::Trash,
-                    p.green,
-                    tr(Tr::ActionEmptyBin),
-                    tr(Tr::ActionEmptyBinDesc),
-                    false,
-                ) {
-                    do_bin = true;
-                }
-                if action_tile(
-                    ui,
-                    &p,
-                    Icon::Globe,
-                    p.cyan,
-                    tr(Tr::ActionFlushDns),
-                    tr(Tr::ActionFlushDnsDesc),
-                    false,
-                ) {
-                    do_dns = true;
-                }
-                if action_tile(
-                    ui,
-                    &p,
-                    Icon::Sparkles,
-                    p.amber,
-                    tr(Tr::ActionScanJunk),
-                    tr(Tr::ActionScanJunkDesc),
-                    false,
-                ) {
-                    go_clean = true;
-                }
-                ui.add_space(4.0);
-                ui.label(
-                    egui::RichText::new(tr(Tr::AdminTip))
-                        .font(font_reg(11.0))
-                        .color(p.muted),
-                );
-            });
+            if action_tile(
+                ui,
+                &p,
+                Icon::Memory,
+                p.violet,
+                tr(Tr::ActionFreeRam),
+                if ram_busy {
+                    tr(Tr::Loading)
+                } else {
+                    tr(Tr::ActionFreeRamDesc)
+                },
+                ram_busy,
+            ) {
+                do_ram = true;
+            }
+            if action_tile(
+                ui,
+                &p,
+                Icon::Trash,
+                p.green,
+                tr(Tr::ActionEmptyBin),
+                tr(Tr::ActionEmptyBinDesc),
+                false,
+            ) {
+                do_bin = true;
+            }
+            if action_tile(
+                ui,
+                &p,
+                Icon::Globe,
+                p.cyan,
+                tr(Tr::ActionFlushDns),
+                tr(Tr::ActionFlushDnsDesc),
+                false,
+            ) {
+                do_dns = true;
+            }
+            if action_tile(
+                ui,
+                &p,
+                Icon::Sparkles,
+                p.amber,
+                tr(Tr::ActionScanJunk),
+                tr(Tr::ActionScanJunkDesc),
+                false,
+            ) {
+                go_clean = true;
+            }
+            ui.add_space(4.0);
+            ui.label(
+                egui::RichText::new(tr(Tr::AdminTip))
+                    .font(font_reg(11.0))
+                    .color(p.muted),
+            );
+        });
         if do_ram {
             self.free_ram(ctx);
         }

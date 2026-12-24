@@ -1,4 +1,7 @@
 //! Paleta de colores, tipografías y estilo visual de Pulse Optimizer.
+//!
+//! Estética «Linear-inspired»: fondos carbón, bordes sutiles, acento cian,
+//! superficies planas con esquinas suaves y tipografía Inter.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -25,23 +28,23 @@ impl Accent {
 pub const ACCENTS: [Accent; 4] = [
     Accent {
         name_key: Tr::ColorCyan,
-        primary: Color32::from_rgb(0x22, 0xD3, 0xEE),
-        secondary: Color32::from_rgb(0x63, 0x66, 0xF1),
+        primary: Color32::from_rgb(0x8D, 0xEB, 0xFF),
+        secondary: Color32::from_rgb(0x5B, 0xC8, 0xE6),
     },
     Accent {
         name_key: Tr::ColorViolet,
-        primary: Color32::from_rgb(0xA7, 0x8B, 0xFA),
-        secondary: Color32::from_rgb(0xEC, 0x48, 0x99),
+        primary: Color32::from_rgb(0xB8, 0xA6, 0xFF),
+        secondary: Color32::from_rgb(0x8D, 0x7B, 0xF0),
     },
     Accent {
         name_key: Tr::ColorEmerald,
-        primary: Color32::from_rgb(0x34, 0xD3, 0x99),
-        secondary: Color32::from_rgb(0x0E, 0xA5, 0xE9),
+        primary: Color32::from_rgb(0x7F, 0xE0, 0xB4),
+        secondary: Color32::from_rgb(0x3F, 0xB6, 0x8A),
     },
     Accent {
         name_key: Tr::ColorAmber,
-        primary: Color32::from_rgb(0xFB, 0xBF, 0x24),
-        secondary: Color32::from_rgb(0xFB, 0x71, 0x85),
+        primary: Color32::from_rgb(0xF2, 0xC9, 0x7C),
+        secondary: Color32::from_rgb(0xD9, 0x9A, 0x4E),
     },
 ];
 
@@ -71,7 +74,9 @@ pub struct Palette {
 }
 
 pub fn with_alpha(c: Color32, a: u8) -> Color32 {
-    Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a)
+    // Las constantes de paleta son opacas; si ya tienen alfa, la escalamos.
+    let alpha = ((c.a() as u16 * a as u16) / 255) as u8;
+    Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), alpha)
 }
 
 pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
@@ -95,32 +100,40 @@ impl Palette {
         Self {
             accent: a.primary,
             accent2: a.secondary,
-            accent_soft: with_alpha(a.primary, 34),
-            on_accent: Color32::from_rgb(0x06, 0x12, 0x1F),
-            bg: Color32::from_rgb(0x0A, 0x0F, 0x1C),
-            sidebar: Color32::from_rgb(0x0C, 0x12, 0x23),
-            card: Color32::from_rgb(0x11, 0x19, 0x2D),
-            card_2: Color32::from_rgb(0x17, 0x21, 0x3A),
-            card_hover: Color32::from_rgb(0x1D, 0x29, 0x46),
-            border: Color32::from_rgba_unmultiplied(0x94, 0xA3, 0xB8, 0x24),
-            border_strong: Color32::from_rgba_unmultiplied(0x94, 0xA3, 0xB8, 0x4A),
-            text: Color32::from_rgb(0xF1, 0xF5, 0xF9),
-            text_2: Color32::from_rgb(0x9C, 0xAB, 0xC2),
-            muted: Color32::from_rgb(0x67, 0x76, 0x8F),
-            green: Color32::from_rgb(0x34, 0xD3, 0x99),
-            amber: Color32::from_rgb(0xFB, 0xBF, 0x24),
-            red: Color32::from_rgb(0xFB, 0x71, 0x85),
-            blue: Color32::from_rgb(0x60, 0xA5, 0xFA),
-            violet: Color32::from_rgb(0xA7, 0x8B, 0xFA),
-            cyan: Color32::from_rgb(0x22, 0xD3, 0xEE),
-            pink: Color32::from_rgb(0xF4, 0x72, 0xB6),
+            accent_soft: with_alpha(a.primary, 26),
+            on_accent: Color32::from_rgb(0x0B, 0x11, 0x14),
+            // Superficies carbón
+            bg: Color32::from_rgb(0x1B, 0x1C, 0x1E),
+            sidebar: Color32::from_rgb(0x18, 0x19, 0x1B),
+            card: Color32::from_rgb(0x20, 0x21, 0x24),
+            card_2: Color32::from_rgb(0x26, 0x27, 0x2B),
+            card_hover: Color32::from_rgb(0x2B, 0x2D, 0x31),
+            border: Color32::from_rgb(0x30, 0x32, 0x36),
+            border_strong: Color32::from_rgb(0x3D, 0x40, 0x45),
+            // Tipografía
+            text: Color32::from_rgb(0xEC, 0xED, 0xEE),
+            text_2: Color32::from_rgb(0xA0, 0xA4, 0xAB),
+            muted: Color32::from_rgb(0x6F, 0x74, 0x7C),
+            // Semánticos (tonos suaves, sin neón)
+            green: Color32::from_rgb(0x6F, 0xD6, 0xA4),
+            amber: Color32::from_rgb(0xEC, 0xBC, 0x74),
+            red: Color32::from_rgb(0xEE, 0x7E, 0x7E),
+            blue: Color32::from_rgb(0x86, 0xB4, 0xF5),
+            violet: Color32::from_rgb(0xB7, 0xA6, 0xF5),
+            cyan: Color32::from_rgb(0x8D, 0xEB, 0xFF),
+            pink: Color32::from_rgb(0xE9, 0xA2, 0xC6),
         }
     }
 }
 
 // ---------------------------------------------------------------------------
-// Tipografías
+// Tipografías (Inter incluida en el binario; Segoe UI como respaldo)
 // ---------------------------------------------------------------------------
+
+const INTER_REGULAR: &[u8] = include_bytes!("../assets/fonts/Inter-Regular.ttf");
+const INTER_MEDIUM: &[u8] = include_bytes!("../assets/fonts/Inter-Medium.ttf");
+const INTER_SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/Inter-SemiBold.ttf");
+const INTER_BOLD: &[u8] = include_bytes!("../assets/fonts/Inter-Bold.ttf");
 
 pub fn font_reg(size: f32) -> FontId {
     FontId::new(size, FontFamily::Proportional)
@@ -144,30 +157,42 @@ fn read_font(dir: &Path, file: &str) -> Option<Arc<FontData>> {
         .map(|bytes| Arc::new(FontData::from_owned(bytes)))
 }
 
-/// Carga Segoe UI (y Consolas) desde Windows con los nombres de egui como respaldo.
+/// Carga Inter (embebida) y usa Segoe UI / Consolas de Windows como respaldo.
 pub fn setup_fonts(ctx: &Context) {
     let mut fonts = FontDefinitions::default();
-    let dir = Path::new(r"C:\Windows\Fonts");
 
-    for (key, file) in [
-        ("segoe", "segoeui.ttf"),
-        ("semibold", "seguisb.ttf"),
-        ("bold", "segoeuib.ttf"),
-        ("black", "seguibl.ttf"),
-        ("consola", "consola.ttf"),
-    ] {
+    fonts.font_data.insert(
+        "inter".to_string(),
+        Arc::new(FontData::from_static(INTER_REGULAR)),
+    );
+    fonts.font_data.insert(
+        "inter_medium".to_string(),
+        Arc::new(FontData::from_static(INTER_MEDIUM)),
+    );
+    fonts.font_data.insert(
+        "inter_semibold".to_string(),
+        Arc::new(FontData::from_static(INTER_SEMIBOLD)),
+    );
+    fonts.font_data.insert(
+        "inter_bold".to_string(),
+        Arc::new(FontData::from_static(INTER_BOLD)),
+    );
+
+    let dir = Path::new(r"C:\Windows\Fonts");
+    for (key, file) in [("segoe", "segoeui.ttf"), ("consola", "consola.ttf")] {
         if let Some(data) = read_font(dir, file) {
             fonts.font_data.insert(key.to_string(), data);
         }
     }
 
-    // Familias base: Segoe UI primero, luego los glifos de respaldo de egui.
-    if fonts.font_data.contains_key("segoe") {
-        fonts
-            .families
-            .entry(FontFamily::Proportional)
-            .or_default()
-            .insert(0, "segoe".to_string());
+    // Familias base: Inter primero, luego Segoe UI y los glifos de respaldo de egui.
+    let prop = fonts.families.entry(FontFamily::Proportional).or_default();
+    let mut idx = 0;
+    for key in ["inter", "segoe"] {
+        if fonts.font_data.contains_key(key) {
+            prop.insert(idx, key.to_string());
+            idx += 1;
+        }
     }
     if fonts.font_data.contains_key("consola") {
         fonts
@@ -188,12 +213,18 @@ pub fn setup_fonts(ctx: &Context) {
             .filter(|k| fonts.font_data.contains_key(**k))
             .map(|k| k.to_string())
             .collect();
-        list.extend(fallback.iter().cloned());
+        let skip = ["inter", "inter_medium", "inter_semibold", "inter_bold"];
+        list.extend(
+            fallback
+                .iter()
+                .filter(|k| !skip.contains(&k.as_str()))
+                .cloned(),
+        );
         fonts.families.insert(FontFamily::Name(name.into()), list);
     };
-    add_family("PulseSemi", &["semibold", "bold", "segoe"]);
-    add_family("PulseBold", &["bold", "semibold", "segoe"]);
-    add_family("PulseDisplay", &["black", "bold", "segoe"]);
+    add_family("PulseSemi", &["inter_semibold", "inter_medium", "inter"]);
+    add_family("PulseBold", &["inter_bold", "inter_semibold", "inter"]);
+    add_family("PulseDisplay", &["inter_bold", "inter_semibold", "inter"]);
 
     ctx.set_fonts(fonts);
 }
@@ -210,27 +241,27 @@ pub fn apply_style(ctx: &Context, p: &Palette) {
     v.panel_fill = p.bg;
     v.window_fill = p.card;
     v.window_stroke = Stroke::new(1.0, p.border_strong);
-    v.window_corner_radius = CornerRadius::same(16);
-    v.menu_corner_radius = CornerRadius::same(10);
-    v.extreme_bg_color = Color32::from_rgb(0x08, 0x0D, 0x19);
+    v.window_corner_radius = CornerRadius::same(10);
+    v.menu_corner_radius = CornerRadius::same(8);
+    v.extreme_bg_color = Color32::from_rgb(0x16, 0x17, 0x19);
     v.faint_bg_color = p.card_2;
     v.override_text_color = Some(p.text);
     v.warn_fg_color = p.amber;
     v.error_fg_color = p.red;
     v.hyperlink_color = p.accent;
-    v.selection.bg_fill = with_alpha(p.accent, 70);
+    v.selection.bg_fill = with_alpha(p.accent, 60);
     v.selection.stroke = Stroke::new(1.0, p.accent);
     v.window_shadow = Shadow {
-        offset: [0, 12],
-        blur: 32,
+        offset: [0, 10],
+        blur: 28,
         spread: 0,
-        color: Color32::from_black_alpha(130),
+        color: Color32::from_black_alpha(110),
     };
     v.popup_shadow = Shadow {
         offset: [0, 6],
-        blur: 20,
+        blur: 18,
         spread: 0,
-        color: Color32::from_black_alpha(110),
+        color: Color32::from_black_alpha(90),
     };
 
     let widgets = &mut v.widgets;
@@ -238,41 +269,41 @@ pub fn apply_style(ctx: &Context, p: &Palette) {
     widgets.noninteractive.weak_bg_fill = p.card;
     widgets.noninteractive.bg_stroke = Stroke::new(1.0, p.border);
     widgets.noninteractive.fg_stroke = Stroke::new(1.0, p.text);
-    widgets.noninteractive.corner_radius = CornerRadius::same(10);
+    widgets.noninteractive.corner_radius = CornerRadius::same(8);
 
     widgets.inactive.bg_fill = p.card_2;
     widgets.inactive.weak_bg_fill = p.card_2;
     widgets.inactive.bg_stroke = Stroke::new(1.0, p.border);
     widgets.inactive.fg_stroke = Stroke::new(1.0, p.text);
-    widgets.inactive.corner_radius = CornerRadius::same(10);
+    widgets.inactive.corner_radius = CornerRadius::same(6);
 
     widgets.hovered.bg_fill = p.card_hover;
     widgets.hovered.weak_bg_fill = p.card_hover;
-    widgets.hovered.bg_stroke = Stroke::new(1.0, with_alpha(p.accent, 150));
-    widgets.hovered.fg_stroke = Stroke::new(1.5, Color32::WHITE);
-    widgets.hovered.corner_radius = CornerRadius::same(10);
+    widgets.hovered.bg_stroke = Stroke::new(1.0, p.border_strong);
+    widgets.hovered.fg_stroke = Stroke::new(1.0, p.text);
+    widgets.hovered.corner_radius = CornerRadius::same(6);
 
-    widgets.active.bg_fill = with_alpha(p.accent, 70);
-    widgets.active.weak_bg_fill = with_alpha(p.accent, 70);
-    widgets.active.bg_stroke = Stroke::new(1.0, with_alpha(p.accent, 200));
-    widgets.active.fg_stroke = Stroke::new(1.5, Color32::WHITE);
-    widgets.active.corner_radius = CornerRadius::same(10);
+    widgets.active.bg_fill = with_alpha(p.accent, 44);
+    widgets.active.weak_bg_fill = with_alpha(p.accent, 44);
+    widgets.active.bg_stroke = Stroke::new(1.0, with_alpha(p.accent, 170));
+    widgets.active.fg_stroke = Stroke::new(1.0, p.text);
+    widgets.active.corner_radius = CornerRadius::same(6);
 
     widgets.open = widgets.hovered;
     style.visuals = v;
 
-    style.spacing.item_spacing = egui::vec2(10.0, 10.0);
-    style.spacing.button_padding = egui::vec2(14.0, 7.0);
-    style.spacing.interact_size = egui::vec2(36.0, 34.0);
-    style.spacing.window_margin = Margin::same(16);
-    style.spacing.menu_margin = Margin::same(8);
+    style.spacing.item_spacing = egui::vec2(8.0, 8.0);
+    style.spacing.button_padding = egui::vec2(10.0, 5.0);
+    style.spacing.interact_size = egui::vec2(32.0, 30.0);
+    style.spacing.window_margin = Margin::same(14);
+    style.spacing.menu_margin = Margin::same(6);
 
     style.text_styles = [
-        (TextStyle::Heading, font_bold(24.0)),
-        (TextStyle::Body, font_reg(14.0)),
-        (TextStyle::Monospace, font_mono(13.0)),
-        (TextStyle::Button, font_semi(14.0)),
-        (TextStyle::Small, font_reg(11.5)),
+        (TextStyle::Heading, font_bold(20.0)),
+        (TextStyle::Body, font_reg(13.5)),
+        (TextStyle::Monospace, font_mono(12.5)),
+        (TextStyle::Button, font_semi(13.0)),
+        (TextStyle::Small, font_reg(11.0)),
     ]
     .into_iter()
     .collect();
@@ -292,7 +323,7 @@ pub fn app_icon() -> egui::IconData {
             let fx = x as f32 + 0.5;
             let fy = y as f32 + 0.5;
             // Esquinas redondeadas
-            let radius = 14.0_f32;
+            let radius = 13.0_f32;
             let cx = fx.clamp(radius, W as f32 - radius);
             let cy = fy.clamp(radius, H as f32 - radius);
             let dist = ((fx - cx).powi(2) + (fy - cy).powi(2)).sqrt();
@@ -300,27 +331,26 @@ pub fn app_icon() -> egui::IconData {
                 continue;
             }
             let edge_alpha = (radius - dist).clamp(0.0, 1.0);
-            // Fondo degradado diagonal
+            // Fondo carbón plano
             let t = ((fx + fy) / (W as f32 + H as f32)).clamp(0.0, 1.0);
             let mut col = mix(
-                Color32::from_rgb(0x14, 0x1D, 0x36),
-                Color32::from_rgb(0x0A, 0x10, 0x20),
+                Color32::from_rgb(0x26, 0x27, 0x2B),
+                Color32::from_rgb(0x18, 0x19, 0x1B),
                 t,
             );
-            // Halo del acento
+            // Halo muy tenue del acento
             let d = ((fx - 44.0).powi(2) + (fy - 22.0).powi(2)).sqrt();
-            let glow = (1.0 - (d / 44.0)).clamp(0.0, 1.0);
-            col = mix(col, p.accent, glow * 0.28);
+            let glow = (1.0 - (d / 46.0)).clamp(0.0, 1.0);
+            col = mix(col, p.accent, glow * 0.10);
 
             // Línea de pulso (ECG) estilizada
             let wave = pulse_y(fx);
-            let thickness = 3.4_f32;
+            let thickness = 3.2_f32;
             if let Some(wy) = wave {
                 let dline = (fy - wy).abs();
                 if dline < thickness {
                     let a = (1.0 - dline / thickness).clamp(0.0, 1.0);
-                    let col2 = mix(col, p.accent, a);
-                    col = col2;
+                    col = mix(col, p.accent, a);
                 }
             }
             let alpha = (edge_alpha * 255.0) as u8;

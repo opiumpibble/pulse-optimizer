@@ -7,31 +7,31 @@ use crate::theme::{font_mono, font_reg, font_semi, mix, with_alpha, Palette};
 use crate::widgets::{self, paint_icon, Icon};
 use crate::win;
 use egui::{
-    pos2, vec2, Align, Align2, Color32, CornerRadius, Frame, Id, Layout, Margin, Rect, Sense,
-    Stroke, StrokeKind, Ui,
+    pos2, vec2, Align2, Color32, CornerRadius, Frame, Id, Margin, Rect, Sense, Stroke, StrokeKind,
+    Ui,
 };
 
 use super::{App, Confirm, ConfirmAction, ProcSort, ToastKind};
 
 fn col_layout(right: f32) -> (f32, f32, f32, f32) {
     // (pid_right, cpu_right, mem_right, action_center_x)
-    let action_c = right - 56.0;
-    let mem_r = right - 112.0;
-    let cpu_r = mem_r - 104.0;
-    let pid_r = cpu_r - 104.0;
+    let action_c = right - 50.0;
+    let mem_r = right - 104.0;
+    let cpu_r = mem_r - 96.0;
+    let pid_r = cpu_r - 92.0;
     (pid_r, cpu_r, mem_r, action_c)
 }
 
 fn paint_header(ui: &mut Ui, p: &Palette, table_w: f32) {
-    let (rect, _) = ui.allocate_exact_size(vec2(table_w, 30.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(table_w, 28.0), Sense::hover());
     let painter = ui.painter_at(rect);
     let (pid_r, cpu_r, mem_r, action_c) = col_layout(rect.right());
     let y = rect.center().y;
-    let font = font_semi(10.5);
+    let font = font_semi(10.0);
     painter.text(
-        pos2(rect.left() + 54.0, y),
+        pos2(rect.left() + 44.0, y),
         Align2::LEFT_CENTER,
-        tr(Tr::Action),
+        tr(Tr::ProcessCol),
         font.clone(),
         p.muted,
     );
@@ -188,7 +188,7 @@ impl App {
         // ---- Table ----
         let remaining = ui.available_height().max(260.0);
         let table_w = (ui.available_width() - 18.0).max(420.0);
-        let row_h = 44.0;
+        let row_h = 38.0;
         let time = ui.ctx().input(|i| i.time);
         let mut kill_target: Option<ProcInfo> = None;
         let colors = [p.accent, p.violet, p.green, p.amber, p.blue, p.pink];
@@ -196,15 +196,15 @@ impl App {
         Frame::new()
             .fill(p.card)
             .stroke(Stroke::new(1.0, p.border))
-            .corner_radius(16)
-            .inner_margin(Margin::same(8))
+            .corner_radius(10)
+            .inner_margin(Margin::same(6))
             .show(ui, |ui| {
                 paint_header(ui, &p, table_w);
                 let (srect, _) = ui.allocate_exact_size(vec2(table_w, 1.0), Sense::hover());
                 ui.painter().hline(
-                    srect.left()..=srect.right(),
+                    (srect.left() + 6.0)..=(srect.right() - 6.0),
                     srect.center().y,
-                    Stroke::new(1.0, with_alpha(p.text, 14)),
+                    Stroke::new(1.0, with_alpha(p.text, 12)),
                 );
                 ui.add_space(2.0);
                 if rows.is_empty() {
@@ -237,8 +237,8 @@ impl App {
                                 let hovered = resp.hovered();
                                 if hovered {
                                     painter.rect_filled(
-                                        rect.shrink2(vec2(0.0, 2.0)),
-                                        CornerRadius::same(10),
+                                        rect.shrink2(vec2(0.0, 1.0)),
+                                        CornerRadius::same(6),
                                         p.card_2,
                                     );
                                 }
@@ -248,8 +248,8 @@ impl App {
                                     .bytes()
                                     .fold(0u32, |a, b| a.wrapping_mul(33).wrapping_add(b as u32));
                                 let color = colors[(hash as usize) % colors.len()];
-                                let center = pos2(rect.left() + 28.0, cy);
-                                painter.circle_filled(center, 15.0, with_alpha(color, 36));
+                                let center = pos2(rect.left() + 22.0, cy);
+                                painter.circle_filled(center, 12.0, with_alpha(color, 26));
                                 let initial = pr
                                     .name
                                     .chars()
@@ -260,20 +260,19 @@ impl App {
                                     center,
                                     Align2::CENTER_CENTER,
                                     initial,
-                                    font_semi(12.0),
+                                    font_semi(10.5),
                                     color,
                                 );
 
                                 // Name
-                                let name_max_px = (pid_r - 82.0) - (rect.left() + 52.0);
-                                let max_chars = ((name_max_px / 6.8).max(10.0)) as usize;
-                                let name_color = if protected { p.text } else { p.text };
+                                let name_max_px = (pid_r - 66.0) - (rect.left() + 42.0);
+                                let max_chars = ((name_max_px / 6.6).max(10.0)) as usize;
                                 painter.text(
-                                    pos2(rect.left() + 52.0, cy),
+                                    pos2(rect.left() + 42.0, cy),
                                     Align2::LEFT_CENTER,
                                     shorten(&pr.name, max_chars),
-                                    font_semi(13.5),
-                                    name_color,
+                                    font_semi(13.0),
+                                    p.text,
                                 );
 
                                 // PID
@@ -281,7 +280,7 @@ impl App {
                                     pos2(pid_r, cy),
                                     Align2::RIGHT_CENTER,
                                     pr.pid.to_string(),
-                                    font_mono(12.0),
+                                    font_mono(11.5),
                                     p.text_2,
                                 );
 
@@ -297,7 +296,7 @@ impl App {
                                     pos2(cpu_r, cy),
                                     Align2::RIGHT_CENTER,
                                     format!("{}%", dec1(pr.cpu)),
-                                    font_semi(12.5),
+                                    font_semi(12.0),
                                     if pr.cpu < 0.05 { p.muted } else { cpu_color },
                                 );
 
@@ -306,28 +305,28 @@ impl App {
                                     pos2(mem_r, cy),
                                     Align2::RIGHT_CENTER,
                                     format_bytes(pr.mem),
-                                    font_reg(12.5),
+                                    font_reg(12.0),
                                     p.text,
                                 );
 
                                 // Action
                                 if protected {
                                     let lock_rect = Rect::from_center_size(
-                                        pos2(action_c - 26.0, cy),
-                                        vec2(12.0, 12.0),
+                                        pos2(action_c - 24.0, cy),
+                                        vec2(11.0, 11.0),
                                     );
                                     paint_icon(&painter, lock_rect, Icon::Lock, p.muted, 1.0);
                                     painter.text(
-                                        pos2(action_c - 17.0, cy),
+                                        pos2(action_c - 16.0, cy),
                                         Align2::LEFT_CENTER,
                                         tr(Tr::Protected),
-                                        font_semi(10.5),
+                                        font_semi(10.0),
                                         p.muted,
                                     );
                                 } else {
                                     let btn = Rect::from_center_size(
                                         pos2(action_c, cy),
-                                        vec2(82.0, 26.0),
+                                        vec2(72.0, 24.0),
                                     );
                                     let bresp = ui.interact(
                                         btn,
@@ -337,9 +336,9 @@ impl App {
                                     let bresp =
                                         bresp.on_hover_cursor(egui::CursorIcon::PointingHand);
                                     let bh = bresp.hovered();
-                                    let cr = CornerRadius::same(8);
+                                    let cr = CornerRadius::same(6);
                                     if bh {
-                                        painter.rect_filled(btn, cr, with_alpha(p.red, 34));
+                                        painter.rect_filled(btn, cr, with_alpha(p.red, 24));
                                     }
                                     painter.rect_stroke(
                                         btn,
@@ -347,9 +346,9 @@ impl App {
                                         Stroke::new(
                                             1.0,
                                             if bh {
-                                                with_alpha(p.red, 160)
+                                                with_alpha(p.red, 130)
                                             } else {
-                                                with_alpha(p.red, 70)
+                                                with_alpha(p.red, 56)
                                             },
                                         ),
                                         StrokeKind::Inside,
@@ -358,11 +357,11 @@ impl App {
                                         btn.center(),
                                         Align2::CENTER_CENTER,
                                         tr(Tr::KillProcess),
-                                        font_semi(11.5),
+                                        font_semi(10.5),
                                         if bh {
-                                            mix(p.red, Color32::WHITE, 0.25)
+                                            mix(p.red, Color32::WHITE, 0.2)
                                         } else {
-                                            p.red
+                                            with_alpha(p.red, 220)
                                         },
                                     );
                                     if bresp.clicked() {

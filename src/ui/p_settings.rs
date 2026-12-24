@@ -1,53 +1,50 @@
 //! Página de ajustes: apariencia, monitor, datos y copias de seguridad.
 
-use egui::{
-    vec2, Align, Align2, Color32, CornerRadius, Frame, Layout, Margin, Sense, Stroke, StrokeKind,
-    Ui,
-};
+use egui::{vec2, Align, Align2, Color32, CornerRadius, Layout, Sense, Stroke, StrokeKind, Ui};
 
 use crate::format::data_dir;
-use crate::i18n::{set_language, tr, tr_fmt, Language, Tr};
-use crate::theme::{font_bold, font_reg, font_semi, with_alpha, Palette, ACCENTS};
+use crate::i18n::{set_language, tr, Language, Tr};
+use crate::theme::{font_reg, font_semi, with_alpha, Palette, ACCENTS};
 use crate::tweaks::{self, TweakStatus};
 use crate::widgets::{self, paint_icon, paint_ring, Icon};
 
 use super::{App, Confirm, ConfirmAction, ToastKind};
 
 fn accent_tile(ui: &mut Ui, p: &Palette, name: &str, color: Color32, selected: bool) -> bool {
-    let (rect, resp) = ui.allocate_exact_size(vec2(146.0, 46.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(136.0, 40.0), Sense::click());
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     if ui.is_rect_visible(rect) {
         let painter = ui.painter_at(rect);
-        let cr = CornerRadius::same(12);
+        let cr = CornerRadius::same(8);
         let hovered = resp.hovered();
         let (fill, stroke_c) = if selected {
-            (with_alpha(color, 26), with_alpha(color, 170))
+            (with_alpha(color, 22), with_alpha(color, 110))
         } else if hovered {
-            (p.card_hover, with_alpha(p.text, 70))
+            (p.card_hover, p.border_strong)
         } else {
             (p.card_2, p.border)
         };
         painter.rect_filled(rect, cr, fill);
         painter.rect_stroke(rect, cr, Stroke::new(1.0, stroke_c), StrokeKind::Inside);
-        let c = egui::pos2(rect.left() + 26.0, rect.center().y);
-        painter.circle_filled(c, 11.0, color);
+        let c = egui::pos2(rect.left() + 22.0, rect.center().y);
+        painter.circle_filled(c, 9.0, color);
         if selected {
             paint_icon(
                 &painter,
-                egui::Rect::from_center_size(c, vec2(14.0, 14.0)),
+                egui::Rect::from_center_size(c, vec2(11.0, 11.0)),
                 Icon::Check,
-                Color32::from_rgb(0x06, 0x12, 0x1F),
-                1.5,
+                p.on_accent,
+                1.6,
             );
         }
         painter.text(
-            egui::pos2(rect.left() + 48.0, rect.center().y),
+            egui::pos2(rect.left() + 40.0, rect.center().y),
             Align2::LEFT_CENTER,
             name,
             if selected {
-                font_semi(13.5)
+                font_semi(12.5)
             } else {
-                font_reg(13.5)
+                font_reg(12.5)
             },
             if selected { p.text } else { p.text_2 },
         );
@@ -82,10 +79,11 @@ impl App {
             tr(Tr::SettingsTitle),
             tr(Tr::SettingsSubtitle),
             |ui| {
-                widgets::badge(ui, &p, tr(Tr::EditionLabel), p.text_2);
+                let edition = tr(Tr::EditionLabel).replace("1.0.0", env!("CARGO_PKG_VERSION"));
+                widgets::badge(ui, &p, &edition, p.text_2);
             },
         );
-        ui.add_space(16.0);
+        ui.add_space(14.0);
 
         egui::ScrollArea::vertical()
             .id_salt("settings_scroll")
@@ -95,7 +93,13 @@ impl App {
                 // Appearance / Apariencia
                 // ---------------------------------------------------------------
                 widgets::card_frame(&p).show(ui, |ui| {
-                    widgets::card_title(ui, &p, tr(Tr::AppearanceTitle), Some(Icon::Sparkles), p.accent);
+                    widgets::card_title(
+                        ui,
+                        &p,
+                        tr(Tr::AppearanceTitle),
+                        Some(Icon::Sparkles),
+                        p.accent,
+                    );
                     ui.add_space(2.0);
                     ui.label(
                         egui::RichText::new(tr(Tr::AppearanceDesc))
@@ -129,8 +133,12 @@ impl App {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
                         for secs in [1u64, 2, 3] {
-                            let label = tr(Tr::RefreshIntervalLong).replace("{}", &secs.to_string());
-                            if widgets::chip(ui, &p, &label, refresh_secs == secs, p.accent).clicked() && refresh_secs != secs {
+                            let label =
+                                tr(Tr::RefreshIntervalLong).replace("{}", &secs.to_string());
+                            if widgets::chip(ui, &p, &label, refresh_secs == secs, p.accent)
+                                .clicked()
+                                && refresh_secs != secs
+                            {
                                 new_refresh = Some(secs);
                             }
                         }
@@ -151,7 +159,7 @@ impl App {
                     widgets::card_title(ui, &p, tr(Tr::LangLabel), Some(Icon::Globe), p.blue);
                     ui.add_space(2.0);
                     ui.label(
-                        egui::RichText::new(tr(Tr::MonitorDesc)) // Reusing for "Choose UI language"
+                        egui::RichText::new(tr(Tr::LangDesc))
                             .font(font_reg(12.0))
                             .color(p.text_2),
                     );
@@ -161,11 +169,16 @@ impl App {
                         for lang in Language::all() {
                             let selected = self.settings.language == lang;
                             let label = lang.label();
-                            if widgets::chip(ui, &p, label, selected, p.accent).clicked() && !selected {
+                            if widgets::chip(ui, &p, label, selected, p.accent).clicked()
+                                && !selected
+                            {
                                 self.settings.language = lang;
                                 set_language(lang);
                                 let _ = self.settings.save();
-                                self.toast(&format!("{} {}", tr(Tr::AppearanceDesc), lang.label()), ToastKind::Info);
+                                self.toast(
+                                    &format!("{} {}", tr(Tr::AppearanceDesc), lang.label()),
+                                    ToastKind::Info,
+                                );
                             }
                         }
                     });
@@ -176,37 +189,72 @@ impl App {
                 // Data & Backups / Datos y copias
                 // ---------------------------------------------------------------
                 widgets::card_frame(&p).show(ui, |ui| {
-                    widgets::card_title(ui, &p, tr(Tr::DataBackupsTitle), Some(Icon::Shield), p.green);
+                    widgets::card_title(
+                        ui,
+                        &p,
+                        tr(Tr::DataBackupsTitle),
+                        Some(Icon::Shield),
+                        p.green,
+                    );
                     ui.add_space(8.0);
 
                     // Data folder / Carpeta de datos
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
                             ui.spacing_mut().item_spacing.y = 2.0;
-                            ui.label(egui::RichText::new(tr(Tr::DataFolder)).font(font_semi(13.0)).color(p.text));
+                            ui.label(
+                                egui::RichText::new(tr(Tr::DataFolder))
+                                    .font(font_semi(13.0))
+                                    .color(p.text),
+                            );
                             ui.add(
                                 egui::Label::new(
-                                    egui::RichText::new(&data_path).font(font_reg(11.5)).color(p.text_2),
+                                    egui::RichText::new(&data_path)
+                                        .font(font_reg(11.5))
+                                        .color(p.text_2),
                                 )
                                 .wrap(),
                             );
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if widgets::button(ui, &p, tr(Tr::OpenDataFolder), Some(Icon::Drive), widgets::BtnKind::Secondary, true).clicked() {
+                            if widgets::button(
+                                ui,
+                                &p,
+                                tr(Tr::OpenDataFolder),
+                                Some(Icon::Drive),
+                                widgets::BtnKind::Secondary,
+                                true,
+                            )
+                            .clicked()
+                            {
                                 open_folder = true;
                             }
                         });
                     });
                     ui.add_space(10.0);
-                    let (srect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
-                    ui.painter().hline(srect.left()..=srect.right(), srect.center().y, Stroke::new(1.0, with_alpha(p.text, 14)));
+                    let (srect, _) =
+                        ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
+                    ui.painter().hline(
+                        srect.left()..=srect.right(),
+                        srect.center().y,
+                        Stroke::new(1.0, with_alpha(p.text, 14)),
+                    );
                     ui.add_space(10.0);
 
                     // Backups / Copias de seguridad
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
                             ui.spacing_mut().item_spacing.y = 2.0;
-                            ui.label(egui::RichText::new(tr(Tr::BackupsCount).replace("{}", &backup_count.to_string()).replace("{}", &active_tweaks.to_string()).replace("{}", &total_tweaks.to_string())).font(font_semi(13.0)).color(p.text));
+                            ui.label(
+                                egui::RichText::new(
+                                    tr(Tr::BackupsCount)
+                                        .replace("{}", &backup_count.to_string())
+                                        .replace("{}", &active_tweaks.to_string())
+                                        .replace("{}", &total_tweaks.to_string()),
+                                )
+                                .font(font_semi(13.0))
+                                .color(p.text),
+                            );
                             ui.label(
                                 egui::RichText::new(tr(Tr::BackupsDesc))
                                     .font(font_reg(11.5))
@@ -215,7 +263,17 @@ impl App {
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             let enabled = backup_count > 0;
-                            if widgets::button(ui, &p, "Restaurar copias", Some(Icon::Refresh), widgets::BtnKind::DangerGhost, enabled).clicked() && enabled {
+                            if widgets::button(
+                                ui,
+                                &p,
+                                tr(Tr::RestoreBackups),
+                                Some(Icon::Refresh),
+                                widgets::BtnKind::DangerGhost,
+                                enabled,
+                            )
+                            .clicked()
+                                && enabled
+                            {
                                 restore_backups = true;
                             }
                         });
@@ -228,7 +286,13 @@ impl App {
                     // Administrator Permissions / Permisos de administrador
                     // ---------------------------------------------------------------
                     widgets::card_frame(&p).show(ui, |ui| {
-                        widgets::card_title(ui, &p, tr(Tr::AdminSectionTitle), Some(Icon::Shield), p.amber);
+                        widgets::card_title(
+                            ui,
+                            &p,
+                            tr(Tr::AdminSectionTitle),
+                            Some(Icon::Shield),
+                            p.amber,
+                        );
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
                             ui.add(
@@ -241,7 +305,16 @@ impl App {
                             );
                         });
                         ui.add_space(8.0);
-                        if widgets::button(ui, &p, tr(Tr::RelaunchAdminBtn), Some(Icon::Shield), widgets::BtnKind::Primary, true).clicked() {
+                        if widgets::button(
+                            ui,
+                            &p,
+                            tr(Tr::RelaunchAdminBtn),
+                            Some(Icon::Shield),
+                            widgets::BtnKind::Primary,
+                            true,
+                        )
+                        .clicked()
+                        {
                             do_admin = true;
                         }
                     });
@@ -254,17 +327,24 @@ impl App {
                 widgets::card_frame(&p).show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 14.0;
-                        let (rect, _) = ui.allocate_exact_size(vec2(52.0, 52.0), Sense::hover());
+                        let (rect, _) = ui.allocate_exact_size(vec2(44.0, 44.0), Sense::hover());
                         let painter = ui.painter_at(rect);
-                        painter.rect_filled(rect, CornerRadius::same(15), p.accent);
-                        paint_icon(&painter, rect.shrink(12.0), Icon::Pulse, p.on_accent, 1.55);
+                        painter.rect_filled(rect, CornerRadius::same(10), p.accent);
+                        paint_icon(&painter, rect.shrink(11.0), Icon::Pulse, p.on_accent, 1.55);
                         ui.vertical(|ui| {
                             ui.spacing_mut().item_spacing.y = 1.0;
-                            ui.label(egui::RichText::new("Pulse Optimizer").font(font_bold(19.0)).color(p.text));
                             ui.label(
-                                egui::RichText::new(tr(Tr::EditionLabel))
-                                    .font(font_reg(12.0))
-                                    .color(p.text_2),
+                                egui::RichText::new("Pulse Optimizer")
+                                    .font(font_semi(16.0))
+                                    .color(p.text),
+                            );
+                            ui.label(
+                                egui::RichText::new(
+                                    tr(Tr::EditionLabel)
+                                        .replace("1.0.0", env!("CARGO_PKG_VERSION")),
+                                )
+                                .font(font_reg(12.0))
+                                .color(p.text_2),
                             );
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

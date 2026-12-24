@@ -23,15 +23,13 @@ use crate::backup::BackupStore;
 use crate::cleanup::{self, CatDef, CleanupId, CleanupMsg};
 use crate::format::format_bytes;
 use crate::format::format_unix_date;
-use crate::i18n::{tr, Tr};
+use crate::i18n::{tr, Language, Tr};
 use crate::monitor::{Monitor, ProcInfo};
 use crate::netops::{self, AdapterInfo, BenchResult};
 use crate::power::{self, PowerKind};
 use crate::settings::Settings;
 use crate::startup::{self, StartupEntry};
-use crate::theme::{
-    self, font_bold, font_display, font_reg, font_semi, mix, with_alpha, Palette, ACCENTS,
-};
+use crate::theme::{self, font_bold, font_reg, font_semi, mix, with_alpha, Palette, ACCENTS};
 use crate::tweaks::{self, Category, ProfileOutcome, TweakStatus};
 use crate::widgets::{self, paint_icon, BtnKind, Icon};
 use crate::win;
@@ -46,6 +44,11 @@ pub enum Page {
     Network,
     Settings,
 }
+
+/// Ancho de la barra lateral (compartido con la barra de título).
+const SIDEBAR_WIDTH: f32 = 232.0;
+/// Alto de la barra de título personalizada.
+const TITLE_BAR_HEIGHT: f32 = 44.0;
 
 const NAV: [(Page, Tr, Icon); 7] = [
     (Page::Dashboard, Tr::NavDashboard, Icon::Grid),
@@ -175,6 +178,11 @@ pub struct App {
     pub backup: BackupStore,
     pub pending_page: Option<Page>,
 
+    // Historial de navegación (barra de título: atrás / adelante / historial)
+    history: Vec<Page>,
+    history_idx: usize,
+    history_open: bool,
+
     toast: Option<Toast>,
     confirm: Option<Confirm>,
 
@@ -243,6 +251,9 @@ impl App {
             monitor,
             backup,
             pending_page: None,
+            history: vec![start],
+            history_idx: 0,
+            history_open: false,
             toast: None,
             confirm: None,
             ram_rx: None,
@@ -336,27 +347,26 @@ impl App {
                 let a =
                     |c: Color32, alpha: f32| with_alpha(c, (alpha.clamp(0.0, 1.0) * 255.0) as u8);
                 Frame::new()
-                    .fill(a(mix(p.card_2, color, 0.10), fade))
-                    .stroke(Stroke::new(1.0, a(color, 0.55 * fade)))
-                    .corner_radius(13)
-                    .inner_margin(Margin::symmetric(14, 11))
+                    .fill(a(p.card, fade))
+                    .stroke(Stroke::new(1.0, a(p.border_strong, fade)))
+                    .corner_radius(8)
+                    .inner_margin(Margin::symmetric(12, 9))
                     .shadow(egui::epaint::Shadow {
-                        offset: [0, 8],
-                        blur: 24,
+                        offset: [0, 6],
+                        blur: 20,
                         spread: 0,
-                        color: Color32::from_black_alpha(110),
+                        color: Color32::from_black_alpha(90),
                     })
                     .show(ui, |ui| {
                         ui.set_max_width(430.0);
                         ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 10.0;
+                            ui.spacing_mut().item_spacing.x = 9.0;
                             let (irect, _) =
-                                ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
+                                ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
                             let painter = ui.painter_at(irect);
-                            painter.circle_filled(irect.center(), 11.0, a(color, 0.18 * fade));
                             paint_icon(
                                 &painter,
-                                irect.shrink(5.0),
+                                irect.shrink(2.0),
                                 Self::toast_icon(kind),
                                 a(color, fade),
                                 1.25,
@@ -398,28 +408,28 @@ impl App {
                 Frame::new()
                     .fill(p.card)
                     .stroke(Stroke::new(1.0, p.border_strong))
-                    .corner_radius(18)
-                    .inner_margin(Margin::same(22))
+                    .corner_radius(10)
+                    .inner_margin(Margin::same(20))
                     .shadow(egui::epaint::Shadow {
-                        offset: [0, 16],
-                        blur: 44,
+                        offset: [0, 12],
+                        blur: 36,
                         spread: 0,
-                        color: Color32::from_black_alpha(150),
+                        color: Color32::from_black_alpha(140),
                     }),
             )
             .show(ctx, |ui| {
-                ui.set_width(430.0);
-                ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
+                ui.set_width(420.0);
+                ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
                 ui.horizontal(|ui| {
-                    let (irect, _) = ui.allocate_exact_size(vec2(38.0, 38.0), Sense::hover());
+                    let (irect, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
                     let painter = ui.painter_at(irect);
-                    painter.circle_filled(irect.center(), 19.0, with_alpha(accent, 30));
-                    paint_icon(&painter, irect.shrink(10.0), icon, accent, 1.1);
+                    painter.rect_filled(irect, CornerRadius::same(7), with_alpha(accent, 22));
+                    paint_icon(&painter, irect.shrink(8.0), icon, accent, 1.1);
                     ui.add_space(2.0);
-                    ui.label(RichText::new(&title).font(font_bold(18.0)).color(p.text));
+                    ui.label(RichText::new(&title).font(font_semi(15.5)).color(p.text));
                 });
-                ui.label(RichText::new(&message).font(font_reg(13.5)).color(p.text_2));
-                ui.add_space(6.0);
+                ui.label(RichText::new(&message).font(font_reg(13.0)).color(p.text_2));
+                ui.add_space(4.0);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
                     let kind = if danger {
@@ -520,6 +530,48 @@ impl App {
             Page::Startup => self.ensure_startup(),
             Page::Network => self.ensure_adapters(ctx),
             _ => {}
+        }
+    }
+
+    /// Navegación iniciada por el usuario: se registra en el historial.
+    fn navigate(&mut self, page: Page, ctx: &Context) {
+        self.history_open = false;
+        if self.page == page {
+            return;
+        }
+        self.history.truncate(self.history_idx + 1);
+        self.history.push(page);
+        if self.history.len() > 24 {
+            self.history.remove(0);
+        }
+        self.history_idx = self.history.len() - 1;
+        self.go_to(page, ctx);
+    }
+
+    fn nav_back(&mut self, ctx: &Context) {
+        if self.history_idx > 0 {
+            self.history_idx -= 1;
+            let page = self.history[self.history_idx];
+            self.history_open = false;
+            self.go_to(page, ctx);
+        }
+    }
+
+    fn nav_forward(&mut self, ctx: &Context) {
+        if self.history_idx + 1 < self.history.len() {
+            self.history_idx += 1;
+            let page = self.history[self.history_idx];
+            self.history_open = false;
+            self.go_to(page, ctx);
+        }
+    }
+
+    fn jump_history(&mut self, idx: usize, ctx: &Context) {
+        if idx < self.history.len() && idx != self.history_idx {
+            self.history_idx = idx;
+            let page = self.history[idx];
+            self.history_open = false;
+            self.go_to(page, ctx);
         }
     }
 
@@ -1236,67 +1288,315 @@ impl App {
     // Barra lateral
     // -----------------------------------------------------------------------
 
+    // -----------------------------------------------------------------------
+    // Barra de título personalizada (estilo Linear)
+    // -----------------------------------------------------------------------
+
+    /// Barra superior sin decoración nativa: controles tipo macOS, atrás/adelante,
+    /// historial y zona de arrastre. Ocupa todo el ancho; el separador vertical
+    /// continúa el borde derecho de la barra lateral.
+    fn title_bar_ui(&mut self, ui: &mut Ui, ctx: &Context) {
+        let p = self.p;
+        let bar = ui.max_rect();
+        let cy = bar.center().y;
+        let sep_x = bar.left() + SIDEBAR_WIDTH - 0.5;
+
+        let painter = ui.painter().clone();
+        painter.hline(
+            bar.x_range(),
+            bar.bottom() - 0.5,
+            Stroke::new(1.0, p.border),
+        );
+        painter.vline(sep_x, bar.y_range(), Stroke::new(1.0, p.border));
+
+        let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+        let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
+
+        // Zona de arrastre: toda la barra. Los controles se registran después y
+        // tienen prioridad en el hit-test de egui.
+        let drag = ui.interact(bar, Id::new("pulse_titlebar_drag"), Sense::click_and_drag());
+        if drag.drag_started_by(egui::PointerButton::Primary) {
+            ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+        }
+        if drag.double_clicked() {
+            ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
+        }
+
+        // ---- Controles de ventana (rojo / amarillo / verde) ----
+        let light_colors = if focused {
+            [
+                Color32::from_rgb(0xF0, 0x69, 0x5E),
+                Color32::from_rgb(0xF5, 0xBF, 0x4F),
+                Color32::from_rgb(0x4C, 0xC6, 0x5D),
+            ]
+        } else {
+            [Color32::from_rgb(0x45, 0x48, 0x4D); 3]
+        };
+        let mut win_cmd: Option<ViewportCommand> = None;
+        for (i, base) in light_colors.into_iter().enumerate() {
+            let center = egui::pos2(bar.left() + 20.0 + i as f32 * 20.0, cy);
+            let hit = egui::Rect::from_center_size(center, vec2(18.0, 26.0));
+            let resp = ui
+                .interact(hit, Id::new(("pulse_light", i)), Sense::click())
+                .on_hover_cursor(egui::CursorIcon::PointingHand);
+            let lp = ui.painter_at(hit);
+            let hovered = resp.hovered();
+            let fill = if hovered {
+                mix(base, Color32::WHITE, 0.16)
+            } else {
+                base
+            };
+            lp.circle_filled(center, 5.5, fill);
+            if hovered {
+                // Glifo sutil al pasar el cursor (×, −, +), como en macOS.
+                let glyph = mix(fill, Color32::from_rgb(0x12, 0x13, 0x15), 0.62);
+                let s = Stroke::new(1.3, glyph);
+                match i {
+                    0 => {
+                        lp.line_segment([center + vec2(-2.3, -2.3), center + vec2(2.3, 2.3)], s);
+                        lp.line_segment([center + vec2(2.3, -2.3), center + vec2(-2.3, 2.3)], s);
+                    }
+                    1 => {
+                        lp.line_segment([center + vec2(-2.8, 0.0), center + vec2(2.8, 0.0)], s);
+                    }
+                    _ => {
+                        lp.line_segment([center + vec2(-2.8, 0.0), center + vec2(2.8, 0.0)], s);
+                        lp.line_segment([center + vec2(0.0, -2.8), center + vec2(0.0, 2.8)], s);
+                    }
+                }
+            }
+            if resp.clicked() {
+                win_cmd = Some(match i {
+                    0 => ViewportCommand::Close,
+                    1 => ViewportCommand::Minimized(true),
+                    _ => ViewportCommand::Maximized(!maximized),
+                });
+            }
+        }
+        if let Some(cmd) = win_cmd {
+            self.history_open = false;
+            ctx.send_viewport_cmd(cmd);
+        }
+
+        // ---- Atrás / adelante / historial ----
+        let btn_w = 28.0;
+        let gap = 2.0;
+        let group_right = bar.left() + SIDEBAR_WIDTH - 14.0;
+        let clock_cx = group_right - btn_w / 2.0;
+        let fwd_cx = clock_cx - btn_w - gap;
+        let back_cx = fwd_cx - btn_w - gap;
+        let can_back = self.history_idx > 0;
+        let can_fwd = self.history_idx + 1 < self.history.len();
+        let btns = [
+            (Icon::ArrowLeft, can_back, false),
+            (Icon::ArrowRight, can_fwd, false),
+            (Icon::Clock, true, self.history_open),
+        ];
+        let mut clicked = [false; 3];
+        let mut clock_resp: Option<egui::Response> = None;
+        for (k, (icon, enabled, active)) in btns.iter().enumerate() {
+            let cx = back_cx + k as f32 * (btn_w + gap);
+            let rect = egui::Rect::from_center_size(egui::pos2(cx, cy), vec2(btn_w, btn_w));
+            let resp = ui.interact(
+                rect,
+                Id::new(("pulse_navbtn", k)),
+                if *enabled {
+                    Sense::click()
+                } else {
+                    Sense::hover()
+                },
+            );
+            let resp = if *enabled {
+                resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+            } else {
+                resp
+            };
+            let hovered = *enabled && resp.hovered();
+            let t = ctx.animate_bool_responsive(resp.id.with("hint"), hovered);
+            if ui.is_rect_visible(rect) {
+                let bp = ui.painter_at(rect);
+                let cr = CornerRadius::same(6);
+                if *active {
+                    bp.rect_filled(rect, cr, with_alpha(p.accent, 26));
+                } else if t > 0.01 {
+                    bp.rect_filled(rect, cr, with_alpha(p.text, (t * 16.0) as u8));
+                }
+                let color = if *active {
+                    p.accent
+                } else if !*enabled {
+                    with_alpha(p.muted, 140)
+                } else {
+                    mix(p.text_2, p.text, t)
+                };
+                paint_icon(&bp, rect.shrink(4.0), *icon, color, 0.9);
+            }
+            clicked[k] = resp.clicked();
+            if k == 2 {
+                clock_resp = Some(resp);
+            }
+        }
+
+        if clicked[0] {
+            self.nav_back(ctx);
+        }
+        if clicked[1] {
+            self.nav_forward(ctx);
+        }
+
+        // ---- Menú flotante de historial ----
+        let mut open = self.history_open && !clicked[0] && !clicked[1];
+        if clicked[2] {
+            open = !open;
+        }
+        let hist_len = self.history.len();
+        let hist_idx = self.history_idx;
+        let entries: Vec<Page> = self.history.iter().rev().copied().collect();
+        let mut jump: Option<usize> = None;
+        if let Some(clock_resp) = &clock_resp {
+            let popup_frame = Frame::new()
+                .fill(p.card_2)
+                .stroke(Stroke::new(1.0, p.border_strong))
+                .corner_radius(8)
+                .inner_margin(Margin::same(6))
+                .shadow(egui::epaint::Shadow {
+                    offset: [0, 8],
+                    blur: 24,
+                    spread: 0,
+                    color: Color32::from_black_alpha(110),
+                });
+            egui::Popup::from_response(clock_resp)
+                .open_bool(&mut open)
+                .align(egui::RectAlign::BOTTOM_END)
+                .gap(6.0)
+                .width(SIDEBAR_WIDTH - 32.0)
+                .close_behavior(egui::PopupCloseBehavior::CloseOnClick)
+                .frame(popup_frame)
+                .show(|ui| {
+                    ui.spacing_mut().item_spacing = vec2(0.0, 1.0);
+                    for (rev_pos, page) in entries.iter().enumerate() {
+                        let idx = hist_len - 1 - rev_pos;
+                        let (label, icon) = page_nav(*page);
+                        if Self::history_row(ui, &p, icon, label, idx == hist_idx) {
+                            jump = Some(idx);
+                        }
+                    }
+                });
+        }
+        self.history_open = open;
+        if let Some(idx) = jump {
+            self.jump_history(idx, ctx);
+        }
+    }
+
+    /// Fila del menú de historial: icono, nombre de página y marca de página actual.
+    fn history_row(ui: &mut Ui, p: &Palette, icon: Icon, label: &str, current: bool) -> bool {
+        let w = ui.available_width();
+        let (rect, resp) = ui.allocate_exact_size(vec2(w, 30.0), Sense::click());
+        let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+        if ui.is_rect_visible(rect) {
+            let hovered = resp.hovered();
+            let t = ui
+                .ctx()
+                .animate_bool_responsive(resp.id.with("hrow"), hovered && !current);
+            let painter = ui.painter_at(rect);
+            let cr = CornerRadius::same(6);
+            if current {
+                painter.rect_filled(rect, cr, with_alpha(p.accent, 24));
+            } else if t > 0.01 {
+                painter.rect_filled(rect, cr, with_alpha(p.text, (t * 14.0) as u8));
+            }
+            let icol = if current {
+                p.accent
+            } else {
+                mix(p.text_2, p.text, t)
+            };
+            let irect = egui::Rect::from_center_size(
+                egui::pos2(rect.left() + 17.0, rect.center().y),
+                vec2(14.0, 14.0),
+            );
+            paint_icon(&painter, irect, icon, icol, 1.05);
+            painter.text(
+                egui::pos2(rect.left() + 33.0, rect.center().y),
+                Align2::LEFT_CENTER,
+                label,
+                if current {
+                    font_semi(12.5)
+                } else {
+                    font_reg(12.5)
+                },
+                if current {
+                    p.text
+                } else {
+                    mix(p.text_2, p.text, t)
+                },
+            );
+            if current {
+                painter.circle_filled(
+                    egui::pos2(rect.right() - 13.0, rect.center().y),
+                    3.0,
+                    p.accent,
+                );
+            }
+        }
+        resp.clicked()
+    }
+
     fn sidebar_ui(&mut self, ui: &mut Ui, ctx: &Context) {
         let p = self.p;
-        // Marca
+        // Marca compacta
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 10.0;
-            let (rect, _) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::hover());
+            ui.spacing_mut().item_spacing.x = 9.0;
+            let (rect, _) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::hover());
             let painter = ui.painter_at(rect);
-            painter.rect_filled(rect, CornerRadius::same(12), p.accent);
-            paint_icon(&painter, rect.shrink(9.0), Icon::Pulse, p.on_accent, 1.55);
-            ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 0.0;
-                ui.label(
-                    RichText::new("Pulse")
-                        .font(font_display(21.0))
-                        .color(p.text),
-                );
-                ui.label(
-                    RichText::new("OPTIMIZER")
-                        .font(font_semi(9.5))
-                        .color(p.muted),
-                );
-            });
+            painter.rect_filled(rect, CornerRadius::same(7), p.accent);
+            paint_icon(&painter, rect.shrink(6.5), Icon::Pulse, p.on_accent, 1.5);
+            ui.label(RichText::new("Pulse").font(font_semi(15.0)).color(p.text));
+            ui.label(
+                RichText::new("Optimizer")
+                    .font(font_reg(12.0))
+                    .color(p.muted),
+            );
         });
-        ui.add_space(24.0);
+        ui.add_space(20.0);
+        let menu_label = if self.settings.language == Language::Es {
+            "MENÚ"
+        } else {
+            "MENU"
+        };
         ui.label(
-            RichText::new(tr(Tr::NavDashboard))
-                .font(font_semi(10.5))
+            RichText::new(menu_label)
+                .font(font_semi(10.0))
                 .color(p.muted),
-        ); // Using Dashboard as "Menu" label
-        ui.add_space(8.0);
-        ui.spacing_mut().item_spacing = vec2(0.0, 5.0);
+        );
+        ui.add_space(6.0);
+        ui.spacing_mut().item_spacing = vec2(0.0, 2.0);
 
         let mut go: Option<Page> = None;
         let width = ui.available_width();
         for (page, label_key, ic) in NAV {
             let selected = self.page == page;
-            let (rect, resp) = ui.allocate_exact_size(vec2(width, 42.0), Sense::click());
+            let (rect, resp) = ui.allocate_exact_size(vec2(width, 34.0), Sense::click());
             let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
             if ui.is_rect_visible(rect) {
                 let hovered = resp.hovered();
+                let hover_t = ui
+                    .ctx()
+                    .animate_bool_responsive(resp.id.with("nav"), hovered);
                 let painter = ui.painter_at(rect);
-                let cr = CornerRadius::same(11);
+                let cr = CornerRadius::same(6);
                 if selected {
                     painter.rect_filled(rect, cr, p.accent_soft);
-                    painter.rect_stroke(
-                        rect,
-                        cr,
-                        Stroke::new(1.0, with_alpha(p.accent, 60)),
-                        StrokeKind::Inside,
-                    );
                     let bar = egui::Rect::from_min_size(
-                        egui::pos2(rect.left() + 1.0, rect.center().y - 9.0),
-                        vec2(3.0, 18.0),
+                        egui::pos2(rect.left() + 1.0, rect.center().y - 8.0),
+                        vec2(2.0, 16.0),
                     );
-                    painter.rect_filled(bar, CornerRadius::same(2), p.accent);
-                } else if hovered {
-                    painter.rect_filled(rect, cr, p.card);
+                    painter.rect_filled(bar, CornerRadius::same(1), p.accent);
+                } else if hover_t > 0.01 {
+                    painter.rect_filled(rect, cr, with_alpha(p.card, (hover_t * 255.0) as u8));
                 }
                 let irect = egui::Rect::from_center_size(
-                    egui::pos2(rect.left() + 27.0, rect.center().y),
-                    vec2(18.0, 18.0),
+                    egui::pos2(rect.left() + 19.0, rect.center().y),
+                    vec2(16.0, 16.0),
                 );
                 paint_icon(
                     &painter,
@@ -1304,35 +1604,27 @@ impl App {
                     ic,
                     if selected {
                         p.accent
-                    } else if hovered {
-                        p.text
                     } else {
-                        p.text_2
+                        mix(p.text_2, p.text, hover_t)
                     },
                     1.0,
                 );
                 let text_color = if selected {
                     p.text
-                } else if hovered {
-                    p.text
                 } else {
-                    p.text_2
+                    mix(p.text_2, p.text, hover_t)
                 };
                 painter.text(
-                    egui::pos2(rect.left() + 46.0, rect.center().y),
+                    egui::pos2(rect.left() + 35.0, rect.center().y),
                     Align2::LEFT_CENTER,
                     tr(label_key),
                     if selected {
-                        font_semi(14.0)
+                        font_semi(13.0)
                     } else {
-                        font_reg(14.0)
+                        font_reg(13.0)
                     },
                     text_color,
                 );
-                // Indicador de estado en Inicio (apps activas)
-                if page == Page::Startup && !self.startup_loaded {
-                    let _ = 0;
-                }
                 if page == Page::Optimize {
                     let active = self
                         .tweak_status
@@ -1341,15 +1633,15 @@ impl App {
                         .count();
                     if active > 0 {
                         let b = egui::Rect::from_min_size(
-                            egui::pos2(rect.right() - 30.0, rect.center().y - 9.0),
-                            vec2(20.0, 18.0),
+                            egui::pos2(rect.right() - 30.0, rect.center().y - 8.0),
+                            vec2(22.0, 16.0),
                         );
-                        painter.rect_filled(b, CornerRadius::same(9), with_alpha(p.accent, 36));
+                        painter.rect_filled(b, CornerRadius::same(4), with_alpha(p.accent, 24));
                         painter.text(
                             b.center(),
                             Align2::CENTER_CENTER,
                             active.to_string(),
-                            font_semi(10.5),
+                            font_semi(10.0),
                             p.accent,
                         );
                     }
@@ -1360,11 +1652,11 @@ impl App {
             }
         }
         if let Some(page) = go {
-            self.go_to(page, ctx);
+            self.navigate(page, ctx);
         }
 
         // Bloque inferior anclado al fondo
-        let bottom_h = if self.is_admin { 98.0 } else { 168.0 };
+        let bottom_h = if self.is_admin { 82.0 } else { 142.0 };
         let avail = ui.available_height();
         if avail > bottom_h + 8.0 {
             ui.add_space(avail - bottom_h - 4.0);
@@ -1374,18 +1666,18 @@ impl App {
         Frame::new()
             .fill(p.card)
             .stroke(Stroke::new(1.0, p.border))
-            .corner_radius(12)
-            .inner_margin(Margin::same(12))
+            .corner_radius(8)
+            .inner_margin(Margin::same(10))
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 9.0;
-                    let (irect, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    let (irect, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
                     let painter = ui.painter_at(irect);
                     let c = if self.is_admin { p.green } else { p.amber };
-                    painter.circle_filled(irect.center(), 15.0, with_alpha(c, 28));
-                    paint_icon(&painter, irect.shrink(8.0), Icon::Shield, c, 1.1);
+                    painter.rect_filled(irect, CornerRadius::same(6), with_alpha(c, 22));
+                    paint_icon(&painter, irect.shrink(5.5), Icon::Shield, c, 1.1);
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
                         ui.label(
@@ -1394,16 +1686,16 @@ impl App {
                             } else {
                                 tr(Tr::StateDisabled)
                             })
-                            .font(font_semi(12.5))
+                            .font(font_semi(12.0))
                             .color(p.text),
                         );
                         ui.label(
                             RichText::new(if self.is_admin {
-                                tr(Tr::AdminTip)
+                                "ADMIN"
                             } else {
                                 tr(Tr::AdminNeeded)
                             })
-                            .font(font_reg(11.0))
+                            .font(font_reg(10.5))
                             .color(if self.is_admin {
                                 p.text_2
                             } else {
@@ -1413,15 +1705,47 @@ impl App {
                     });
                 });
                 if !self.is_admin {
-                    let resp = widgets::button(
-                        ui,
-                        &p,
-                        tr(Tr::RelaunchAdmin),
-                        Some(Icon::Shield),
-                        BtnKind::Secondary,
-                        true,
-                    );
-                    if resp.on_hover_text(tr(Tr::AdminTip)).clicked() {
+                    let full_w = ui.available_width();
+                    let (brect, bresp) = ui.allocate_exact_size(vec2(full_w, 28.0), Sense::click());
+                    let bresp = bresp
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(tr(Tr::AdminTip));
+                    if ui.is_rect_visible(brect) {
+                        let hovered = bresp.hovered();
+                        let painter = ui.painter_at(brect);
+                        let cr = CornerRadius::same(6);
+                        painter.rect_filled(
+                            brect,
+                            cr,
+                            if hovered { p.card_hover } else { p.card_2 },
+                        );
+                        painter.rect_stroke(
+                            brect,
+                            cr,
+                            Stroke::new(1.0, if hovered { p.border_strong } else { p.border }),
+                            StrokeKind::Inside,
+                        );
+                        let label = tr(Tr::RelaunchAdminBtn);
+                        let font = font_semi(11.0);
+                        let g = painter.layout_no_wrap(label.to_string(), font.clone(), p.text);
+                        let icon_size = 12.0;
+                        let gap = 5.0;
+                        let content = icon_size + gap + g.size().x;
+                        let sx = brect.center().x - content / 2.0;
+                        let irect = egui::Rect::from_center_size(
+                            egui::pos2(sx + icon_size / 2.0, brect.center().y),
+                            vec2(icon_size, icon_size),
+                        );
+                        paint_icon(&painter, irect, Icon::Shield, p.text_2, 1.0);
+                        painter.text(
+                            egui::pos2(sx + icon_size + gap, brect.center().y),
+                            Align2::LEFT_CENTER,
+                            label,
+                            font,
+                            p.text,
+                        );
+                    }
+                    if bresp.clicked() {
                         self.relaunch_admin(ctx);
                     }
                 }
@@ -1429,8 +1753,8 @@ impl App {
         ui.add_space(8.0);
         ui.with_layout(Layout::top_down(Align::Center), |ui| {
             ui.label(
-                RichText::new(format!("{} v1.0.0", tr(Tr::AppName)))
-                    .font(font_reg(10.5))
+                RichText::new(format!("v{}", env!("CARGO_PKG_VERSION")))
+                    .font(font_reg(10.0))
                     .color(p.muted),
             );
         });
@@ -1441,7 +1765,7 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         if let Some(pg) = self.pending_page.take() {
-            self.go_to(pg, &ctx);
+            self.navigate(pg, &ctx);
         }
 
         // Canales y refresco del monitor
@@ -1464,14 +1788,24 @@ impl eframe::App for App {
         }
 
         let p = self.p;
+
+        // Barra de título personalizada (sustituye a la barra nativa de Windows).
+        egui::Panel::top("pulse_titlebar")
+            .exact_size(TITLE_BAR_HEIGHT)
+            .resizable(false)
+            .frame(Frame::new().fill(p.card))
+            .show(ui, |ui| {
+                self.title_bar_ui(ui, &ctx);
+            });
+
         let sidebar = egui::Panel::left("pulse_sidebar")
-            .exact_size(236.0)
+            .exact_size(SIDEBAR_WIDTH)
             .resizable(false)
             .frame(Frame::new().fill(p.sidebar).inner_margin(Margin {
-                left: 16,
-                right: 16,
-                top: 20,
-                bottom: 16,
+                left: 14,
+                right: 14,
+                top: 16,
+                bottom: 12,
             }))
             .show(ui, |ui| {
                 self.sidebar_ui(ui, &ctx);
@@ -1487,10 +1821,10 @@ impl eframe::App for App {
             .show(ui, |ui| {
                 Frame::new()
                     .inner_margin(Margin {
-                        left: 26,
-                        right: 26,
-                        top: 20,
-                        bottom: 16,
+                        left: 24,
+                        right: 24,
+                        top: 18,
+                        bottom: 14,
                     })
                     .show(ui, |ui| match self.page {
                         Page::Dashboard => self.page_dashboard(ui),
@@ -1532,20 +1866,20 @@ impl App {
         right: impl FnOnce(&mut Ui),
     ) {
         widgets::page_header(ui, &self.p, title, subtitle, right);
-        ui.add_space(16.0);
+        ui.add_space(14.0);
     }
 
     pub(crate) fn admin_banner(&self, ui: &mut Ui, text: &str) {
         let p = self.p;
         Frame::new()
-            .fill(with_alpha(p.amber, 18))
-            .stroke(Stroke::new(1.0, with_alpha(p.amber, 70)))
-            .corner_radius(12)
-            .inner_margin(Margin::symmetric(14, 10))
+            .fill(with_alpha(p.amber, 12))
+            .stroke(Stroke::new(1.0, with_alpha(p.amber, 46)))
+            .corner_radius(8)
+            .inner_margin(Margin::symmetric(12, 8))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 10.0;
-                    let (irect, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    let (irect, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
                     paint_icon(ui.painter(), irect, Icon::Shield, p.amber, 1.1);
                     ui.add(
                         egui::Label::new(RichText::new(text).font(font_reg(12.5)).color(p.text))
@@ -1569,6 +1903,14 @@ pub fn backup_date(ts: u64) -> String {
 }
 
 /// Texto del menú para una página.
+/// Etiqueta e icono de navegación de una página (para el historial).
+pub fn page_nav(page: Page) -> (&'static str, Icon) {
+    NAV.iter()
+        .find(|(pg, _, _)| *pg == page)
+        .map(|(_, key, ic)| (tr(*key), *ic))
+        .unwrap_or((tr(Tr::NavDashboard), Icon::Grid))
+}
+
 pub fn page_title(page: Page) -> &'static str {
     NAV.iter()
         .find(|(p, _, _)| *p == page)

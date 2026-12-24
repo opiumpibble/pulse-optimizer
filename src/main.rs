@@ -41,6 +41,8 @@ fn main() -> eframe::Result {
             .with_app_id("PulseOptimizer")
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([1040.0, 700.0])
+            // Barra de título propia (sin decoración nativa de Windows).
+            .with_decorations(false)
             .with_icon(std::sync::Arc::new(theme::app_icon())),
         ..Default::default()
     };
