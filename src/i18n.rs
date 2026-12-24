@@ -1513,7 +1513,7 @@ impl Translator {
         es.insert(Tr::GamingActionsApplied, "{} acciones");
         en.insert(Tr::GamingAdminRequired, "Administrator required");
         es.insert(Tr::GamingAdminRequired, "Se requiere administrador");
-        en.insert(Tr::GamingAdminRequiredDesc, "Algunas acciones (plan de energía, Windows Update, memoria en espera) necesitan que Pulse se ejecute como administrador.");
+        en.insert(Tr::GamingAdminRequiredDesc, "Some actions (power plan, Windows Update, standby memory) require Pulse to run as administrator.");
         es.insert(Tr::GamingAdminRequiredDesc, "Algunas acciones (plan de energía, Windows Update, memoria en espera) requieren que Pulse se ejecute como administrador.");
 
         en.insert(Tr::GamingBgApps, "Background apps");

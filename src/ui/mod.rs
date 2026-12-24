@@ -56,7 +56,7 @@ pub enum Page {
 /// Ancho de la barra lateral (compartido con la barra de título).
 const SIDEBAR_WIDTH: f32 = 232.0;
 /// Alto de la barra de título personalizada.
-const TITLE_BAR_HEIGHT: f32 = 44.0;
+const TITLE_BAR_HEIGHT: f32 = 56.0;
 
 const NAV: [(Page, Tr, Icon); 9] = [
     (Page::Dashboard, Tr::NavDashboard, Icon::Grid),
