@@ -1287,22 +1287,22 @@ impl Translator {
         en.insert(Tr::NavGaming, "Gaming");
         es.insert(Tr::NavGaming, "Juego");
 
-        en.insert(Tr::GamingTitle, "Modo Juego");
+        en.insert(Tr::GamingTitle, "Game Mode");
         es.insert(Tr::GamingTitle, "Modo Juego");
         en.insert(
             Tr::GamingSubtitle,
-            "Optimiza tu sistema al jugar y restaura todo al terminar.",
+            "Optimize your system while gaming and restore everything when you finish.",
         );
         es.insert(
             Tr::GamingSubtitle,
             "Optimiza tu sistema al jugar y restaura todo al terminar.",
         );
 
-        en.insert(Tr::GamingMode, "Modo Juego");
+        en.insert(Tr::GamingMode, "Game Mode");
         es.insert(Tr::GamingMode, "Modo Juego");
         en.insert(
             Tr::GamingModeDesc,
-            "Aplica un boost temporal al detectar un juego y lo deshace al cerrarlo.",
+            "Applies a temporary boost when a game is detected and undoes it when it closes.",
         );
         es.insert(
             Tr::GamingModeDesc,
@@ -1312,140 +1312,137 @@ impl Translator {
         es.insert(Tr::GamingAutoBoost, "Auto-boost");
         en.insert(
             Tr::GamingAutoBoostDesc,
-            "Detecta automáticamente cuando inicias un juego y aplica/restaura el boost.",
+            "Automatically detects when you start a game and applies/restores the boost.",
         );
         es.insert(
             Tr::GamingAutoBoostDesc,
             "Detecta automáticamente cuando inicias un juego y aplica/restaura el boost.",
         );
-        en.insert(Tr::GamingBoostBtn, "Activar boost");
+        en.insert(Tr::GamingBoostBtn, "Activate boost");
         es.insert(Tr::GamingBoostBtn, "Activar boost");
-        en.insert(Tr::GamingStopBtn, "Detener y restaurar");
+        en.insert(Tr::GamingStopBtn, "Stop and restore");
         es.insert(Tr::GamingStopBtn, "Detener y restaurar");
-        en.insert(Tr::GamingBoostActive, "Boost activo para:");
+        en.insert(Tr::GamingBoostActive, "Boost active for:");
         es.insert(Tr::GamingBoostActive, "Boost activo para:");
-        en.insert(Tr::GamingSessionEnded, "Sesión terminada:");
+        en.insert(Tr::GamingSessionEnded, "Session ended:");
         es.insert(Tr::GamingSessionEnded, "Sesión terminada:");
-        en.insert(Tr::GamingStatus, "Estado");
+        en.insert(Tr::GamingStatus, "Status");
         es.insert(Tr::GamingStatus, "Estado");
-        en.insert(Tr::GamingStatusActive, "Activo");
+        en.insert(Tr::GamingStatusActive, "Active");
         es.insert(Tr::GamingStatusActive, "Activo");
-        en.insert(Tr::GamingStatusInactive, "Inactivo");
+        en.insert(Tr::GamingStatusInactive, "Inactive");
         es.insert(Tr::GamingStatusInactive, "Inactivo");
-        en.insert(Tr::GamingAppliedActions, "Acciones aplicadas");
+        en.insert(Tr::GamingAppliedActions, "Actions applied");
         es.insert(Tr::GamingAppliedActions, "Acciones aplicadas");
-        en.insert(Tr::GamingPowerPlan, "Plan de energía");
+        en.insert(Tr::GamingPowerPlan, "Power plan");
         es.insert(Tr::GamingPowerPlan, "Plan de energía");
         en.insert(
             Tr::GamingPowerPlanDesc,
-            "Pone Alto rendimiento / Máximo rendimiento durante la sesión.",
+            "Sets High / Ultimate Performance during the session.",
         );
         es.insert(
             Tr::GamingPowerPlanDesc,
             "Pone Alto rendimiento / Máximo rendimiento durante la sesión.",
         );
-        en.insert(Tr::GamingPriority, "Prioridad del proceso");
+        en.insert(Tr::GamingPriority, "Process priority");
         es.insert(Tr::GamingPriority, "Prioridad del proceso");
         en.insert(
             Tr::GamingPriorityDesc,
-            "Subrioriza la CPU al proceso del juego.",
+            "Gives CPU priority to the game process.",
         );
         es.insert(
             Tr::GamingPriorityDesc,
             "Da prioridad alta a la CPU del proceso del juego.",
         );
-        en.insert(Tr::GamingAffinity, "Afinidad de CPU");
+        en.insert(Tr::GamingAffinity, "CPU affinity");
         es.insert(Tr::GamingAffinity, "Afinidad de CPU");
         en.insert(
             Tr::GamingAffinityDesc,
-            "Limita el juego a los núcleos seleccionados.",
+            "Limits the game to the selected CPU cores.",
         );
         es.insert(
             Tr::GamingAffinityDesc,
             "Limita el juego a los núcleos seleccionados.",
         );
-        en.insert(Tr::GamingPurgeStandby, "Liberar memoria en espera");
+        en.insert(Tr::GamingPurgeStandby, "Purge standby memory");
         es.insert(Tr::GamingPurgeStandby, "Liberar memoria en espera");
         en.insert(
             Tr::GamingPurgeStandbyDesc,
-            "Purga la lista en standby de la memoria RAM.",
+            "Purges the standby list of RAM.",
         );
         es.insert(
             Tr::GamingPurgeStandbyDesc,
             "Purga la lista en standby de la memoria RAM (requiere admin).",
         );
-        en.insert(Tr::GamingMuteNotifications, "Silenciar notificaciones");
+        en.insert(Tr::GamingMuteNotifications, "Mute notifications");
         es.insert(Tr::GamingMuteNotifications, "Silenciar notificaciones");
         en.insert(
             Tr::GamingMuteNotificationsDesc,
-            "Desactiva los toasts de Windows durante la sesión.",
+            "Disables Windows toasts during the session.",
         );
         es.insert(
             Tr::GamingMuteNotificationsDesc,
             "Desactiva las notificaciones emergentes de Windows durante la sesión.",
         );
-        en.insert(Tr::GamingPauseUpdates, "Pausar Windows Update");
+        en.insert(Tr::GamingPauseUpdates, "Pause Windows Update");
         es.insert(Tr::GamingPauseUpdates, "Pausar Windows Update");
         en.insert(
             Tr::GamingPauseUpdatesDesc,
-            "Detiene wuauserv mientras juegas (requiere admin).",
+            "Stops wuauserv while you play (requires admin).",
         );
         es.insert(
             Tr::GamingPauseUpdatesDesc,
             "Detiene wuauserv mientras juegas (requiere admin).",
         );
-        en.insert(Tr::GamingSuspendBg, "Suspender apps de fondo");
+        en.insert(Tr::GamingSuspendBg, "Suspend background apps");
         es.insert(Tr::GamingSuspendBg, "Suspender apps de fondo");
         en.insert(
             Tr::GamingSuspendBgDesc,
-            "Suspende apps configuradas (OneDrive, Teams, etc.) y las reanuda al terminar.",
+            "Suspends configured apps and resumes them when the session ends.",
         );
         es.insert(
             Tr::GamingSuspendBgDesc,
             "Suspende apps configuradas y las reanuda al terminar la sesión.",
         );
-        en.insert(Tr::GamingTimerResolution, "Temporizador 0.5 ms");
+        en.insert(Tr::GamingTimerResolution, "Timer resolution 0.5 ms");
         es.insert(Tr::GamingTimerResolution, "Temporizador 0.5 ms");
         en.insert(
             Tr::GamingTimerResolutionDesc,
-            "Reduce la latencia del temporizador del sistema.",
+            "Reduces system timer latency.",
         );
         es.insert(
             Tr::GamingTimerResolutionDesc,
             "Reduce la latencia del temporizador del sistema.",
         );
 
-        en.insert(Tr::GamingMyGames, "Mis juegos");
+        en.insert(Tr::GamingMyGames, "My games");
         es.insert(Tr::GamingMyGames, "Mis juegos");
         en.insert(
             Tr::GamingMyGamesSubtitle,
-            "Juegos detectados y añadidos manualmente.",
+            "Games detected and added manually.",
         );
         es.insert(
             Tr::GamingMyGamesSubtitle,
             "Juegos detectados y añadidos manualmente.",
         );
-        en.insert(Tr::GamingAddGame, "Agregar juego");
+        en.insert(Tr::GamingAddGame, "Add game");
         es.insert(Tr::GamingAddGame, "Agregar juego");
         en.insert(
             Tr::GamingAddGameDesc,
-            "Detecta juegos de Steam/Epic o elige un .exe manualmente.",
+            "Detects Steam/Epic games or choose a .exe manually.",
         );
         es.insert(
             Tr::GamingAddGameDesc,
             "Detecta juegos de Steam/Epic o elige un .exe manualmente.",
         );
-        en.insert(Tr::GamingManualExe, "Elegir .exe...");
+        en.insert(Tr::GamingManualExe, "Choose .exe...");
         es.insert(Tr::GamingManualExe, "Elegir .exe...");
-        en.insert(
-            Tr::GamingManualExeDesc,
-            "Selecciona el ejecutable del juego.",
-        );
+        en.insert(Tr::GamingManualExeDesc, "Select the game executable.");
         es.insert(
             Tr::GamingManualExeDesc,
             "Selecciona el ejecutable del juego.",
         );
-        en.insert(Tr::GamingSource, "Origen");
+        en.insert(Tr::GamingSource, "Source");
         es.insert(Tr::GamingSource, "Origen");
         en.insert(Tr::GamingSourceSteam, "Steam");
         es.insert(Tr::GamingSourceSteam, "Steam");
@@ -1453,45 +1450,42 @@ impl Translator {
         es.insert(Tr::GamingSourceEpic, "Epic Games");
         en.insert(Tr::GamingSourceManual, "Manual");
         es.insert(Tr::GamingSourceManual, "Manual");
-        en.insert(Tr::GamingEnabled, "Activado");
+        en.insert(Tr::GamingEnabled, "Enabled");
         es.insert(Tr::GamingEnabled, "Activado");
-        en.insert(Tr::GamingLaunch, "Lanzar");
+        en.insert(Tr::GamingLaunch, "Launch");
         es.insert(Tr::GamingLaunch, "Lanzar");
-        en.insert(Tr::GamingEditProfile, "Perfil");
+        en.insert(Tr::GamingEditProfile, "Edit profile");
         es.insert(Tr::GamingEditProfile, "Perfil");
-        en.insert(Tr::GamingRemove, "Quitar");
+        en.insert(Tr::GamingRemove, "Remove");
         es.insert(Tr::GamingRemove, "Quitar");
-        en.insert(Tr::GamingRemoveConfirm, "¿Quitar este juego de la lista?");
+        en.insert(Tr::GamingRemoveConfirm, "Remove this game from the list?");
         es.insert(Tr::GamingRemoveConfirm, "¿Quitar este juego de la lista?");
-        en.insert(Tr::GamingRescan, "Re-detectar");
+        en.insert(Tr::GamingRescan, "Re-detect");
         es.insert(Tr::GamingRescan, "Re-detectar");
         en.insert(
             Tr::GamingRescanDesc,
-            "Busca de nuevo juegos instalados en Steam/Epic.",
+            "Search again for installed games on Steam/Epic.",
         );
         es.insert(
             Tr::GamingRescanDesc,
             "Busca de nuevo juegos instalados en Steam/Epic.",
         );
-        en.insert(Tr::GamingIgnored, "Juegos ignorados");
+        en.insert(Tr::GamingIgnored, "Ignored games");
         es.insert(Tr::GamingIgnored, "Juegos ignorados");
-        en.insert(Tr::GamingRestoreRemoved, "Restaurar todos los ignorados");
+        en.insert(Tr::GamingRestoreRemoved, "Restore all ignored");
         es.insert(Tr::GamingRestoreRemoved, "Restaurar todos los ignorados");
-        en.insert(Tr::GamingNoGames, "No hay juegos añadidos");
+        en.insert(Tr::GamingNoGames, "No games added");
         es.insert(Tr::GamingNoGames, "No hay juegos añadidos");
-        en.insert(
-            Tr::GamingNoGamesDesc,
-            "Agrega un juego o haz clic en Re-detectar.",
-        );
+        en.insert(Tr::GamingNoGamesDesc, "Add a game or click Re-detect.");
         es.insert(
             Tr::GamingNoGamesDesc,
             "Agrega un juego o haz clic en Re-detectar.",
         );
-        en.insert(Tr::GamingLastSession, "Última sesión");
+        en.insert(Tr::GamingLastSession, "Last session");
         es.insert(Tr::GamingLastSession, "Última sesión");
         en.insert(
             Tr::GamingLastSessionDesc,
-            "Juego, duración y acciones aplicadas.",
+            "Game, duration, and actions applied.",
         );
         es.insert(
             Tr::GamingLastSessionDesc,
@@ -1499,26 +1493,26 @@ impl Translator {
         );
         en.insert(Tr::GamingDuration, "{} min");
         es.insert(Tr::GamingDuration, "{} min");
-        en.insert(Tr::GamingActionsApplied, "{} acciones");
+        en.insert(Tr::GamingActionsApplied, "{} actions");
         es.insert(Tr::GamingActionsApplied, "{} acciones");
-        en.insert(Tr::GamingAdminRequired, "Se requiere administrador");
+        en.insert(Tr::GamingAdminRequired, "Administrator required");
         es.insert(Tr::GamingAdminRequired, "Se requiere administrador");
         en.insert(Tr::GamingAdminRequiredDesc, "Algunas acciones (plan de energía, Windows Update, memoria en espera) necesitan que Pulse se ejecute como administrador.");
         es.insert(Tr::GamingAdminRequiredDesc, "Algunas acciones (plan de energía, Windows Update, memoria en espera) requieren que Pulse se ejecute como administrador.");
 
-        en.insert(Tr::GamingBgApps, "Apps en segundo plano");
+        en.insert(Tr::GamingBgApps, "Background apps");
         es.insert(Tr::GamingBgApps, "Apps en segundo plano");
         en.insert(
             Tr::GamingBgAppsDesc,
-            "Elige qué apps suspender durante el boost y reanudar al terminar.",
+            "Choose which apps to suspend during boost and resume when it ends.",
         );
         es.insert(
             Tr::GamingBgAppsDesc,
             "Elige qué apps suspender durante el boost y reanudar al terminar.",
         );
-        en.insert(Tr::GamingBgAppDefaultOn, "activada por defecto");
+        en.insert(Tr::GamingBgAppDefaultOn, "enabled by default");
         es.insert(Tr::GamingBgAppDefaultOn, "activada por defecto");
-        en.insert(Tr::GamingBgAppDefaultOff, "desactivada por defecto");
+        en.insert(Tr::GamingBgAppDefaultOff, "disabled by default");
         es.insert(Tr::GamingBgAppDefaultOff, "desactivada por defecto");
 
         // Settings

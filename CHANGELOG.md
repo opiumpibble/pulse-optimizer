@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.8] - 2026-12-24
+
+### Fixed
+- **Game Mode translations**: all English UI strings were accidentally in Spanish. The `en` map now uses English text; Spanish remains in the `es` map. The page displays in English by default (or Spanish if your Windows language is set to Spanish).
+
+## [1.1.7] - 2026-12-24
+
+### Fixed
+- **Game Mode page now scrollable**: wrapped the whole page body in `ScrollArea::vertical()` so the mouse wheel works and all cards (boost actions, games list, background apps, last session) are reachable.
+- All UI strings are English by default with ES translations via i18n; no hardcoded Spanish text remains visible.
+
 ## [1.1.6] - 2026-12-24
 
 ### Added
