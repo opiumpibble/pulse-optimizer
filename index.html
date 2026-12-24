@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse Optimizer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.6; }
+  .container { max-width: 800px; margin: 0 auto; padding: 0 20px; }
+  header { padding: 60px 0 30px; text-align: center; }
+  h1 { font-size: 2.5rem; margin-bottom: 10px; color: #f8fafc; }
+  .subtitle { font-size: 1.1rem; color: #94a3b8; margin-bottom: 30px; }
+  .badges { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 40px; }
+  .badge { display: inline-block; padding: 6px 12px; border-radius: 6px; background: #1e293b; color: #cbd5e1; font-size: 0.85rem; border: 1px solid #334155; }
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin: 50px 0; }
+  .feature { background: #1e293b; padding: 20px; border-radius: 10px; border: 1px solid #334155; }
+  .feature h3 { color: #38bdf8; margin-bottom: 10px; }
+  .download { text-align: center; margin: 60px 0; }
+  .btn { display: inline-block; background: #3b82f6; color: #fff; padding: 16px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 1.1rem; border: none; cursor: pointer; transition: background 0.2s; }
+  .btn:hover { background: #2563eb; }
+  .note { margin-top: 15px; font-size: 0.9rem; color: #94a3b8; }
+  footer { padding: 40px 0; text-align: center; color: #64748b; font-size: 0.9rem; border-top: 1px solid #334155; }
+  .build { margin-top: 50px; padding: 25px; background: #1e293b; border-radius: 10px; border: 1px solid #334155; }
+  .build pre { background: #0f172a; padding: 15px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; margin: 10px 0; color: #e2e8f0; }
+  .build code { color: #38bdf8; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Pulse Optimizer</h1>
+    <div class="subtitle">Optimizador de Windows 10 con interfaz moderna · Hecho en Rust y egui</div>
+    <div class="badges">
+      <span class="badge">Windows 10</span>
+      <span class="badge">Rust</span>
+      <span class="badge">egui</span>
+      <span class="badge">MIT License</span>
+    </div>
+  </header>
+
+  <div class="features">
+    <div class="feature">
+      <h3>🧹 Limpieza del sistema</h3>
+      <p>Elimina archivos temporales, caché de navegador, caché de shaders y papelera de reciclaje.</p>
+    </div>
+    <div class="feature">
+      <h3>⚙️ Tweaks de Windows</h3>
+      <p>14 ajustes reversibles del registro organizados en Gaming, Privacidad, Interfaz y Red.</p>
+    </div>
+    <div class="feature">
+      <h3>🔋 Gestión de energía</h3>
+      <p>Administra planes de energía de Windows, incluido Alto Rendimiento y Rendimiento Definitivo.</p>
+    </div>
+    <div class="feature">
+      <h3>🚀 Administrador de inicio</h3>
+      <p>Controlá qué aplicaciones se inician automáticamente con Windows.</p>
+    </div>
+    <div class="feature">
+      <h3>🌐 Red y DNS</h3>
+      <p>Configurá proveedores de DNS (Cloudflare, Google, Quad9, OpenDNS) y medí su latencia.</p>
+    </div>
+    <div class="feature">
+      <h3>📊 Monitoreo de procesos</h3>
+      <p>Visualizá y finalizá procesos en ejecución con confirmación de seguridad.</p>
+    </div>
+  </div>
+
+  <div class="download">
+    <h2>Descargar Pulse Optimizer</h2>
+    <p>Descargá la última versión compilada para Windows 10.</p>
+    <a href="https://github.com/opiumpibble/pulse-optimizer/releases/latest" class="btn">Descargar .exe (Última versión)</a>
+    <div class="note">El enlace te lleva a la página de Releases de GitHub. Buscá el archivo <code>pulse-optimizer.exe</code> en los assets.</div>
+  </div>
+
+  <div class="build">
+    <h2>Compilar desde el código</h2>
+    <p>Si preferís compilarlo tú mismo, necesitás <strong>Rust y Cargo</strong> instalados.</p>
+    <pre><code>git clone https://github.com/opiumpibble/pulse-optimizer.git
+cd pulse-optimizer
+cargo build --release</code></pre>
+    <p>Tu ejecutable quedará en: <code>target/release/pulse-optimizer.exe</code></p>
+  </div>
+
+  <footer>
+    <p>Pulse Optimizer · Hecho con Rust y egui · Código bajo licencia MIT</p>
+    <p><a href="https://github.com/opiumpibble/pulse-optimizer" style="color: #38bdf8; text-decoration: none;">Ver código en GitHub</a> · <a href="https://github.com/opiumpibble/pulse-optimizer/issues" style="color: #38bdf8; text-decoration: none;">Reportar un error</a></p>
+  </footer>
+</div>
+
+</body>
+</html>
