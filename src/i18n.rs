@@ -386,6 +386,10 @@ pub enum Tr {
     SettingsSubtitle,
     AppearanceTitle,
     AppearanceDesc,
+    AppearanceStyleTitle,
+    AppearanceStyleDesc,
+    AppearanceDark,
+    AppearanceAmoled,
     MonitorSection,
     MonitorDesc,
     RefreshEvery,
@@ -1795,6 +1799,20 @@ impl Translator {
             Tr::AppearanceDesc,
             "Elige el color de acento de la interfaz. El cambio se aplica y se guarda al instante.",
         );
+        en.insert(Tr::AppearanceStyleTitle, "Appearance style");
+        es.insert(Tr::AppearanceStyleTitle, "Estilo de apariencia");
+        en.insert(
+            Tr::AppearanceStyleDesc,
+            "Choose the UI surface style. Dark uses charcoal surfaces; AMOLED uses pure black (#000000) to turn off pixels on OLED screens.",
+        );
+        es.insert(
+            Tr::AppearanceStyleDesc,
+            "Elige el estilo de superficie de la interfaz. Dark usa superficies carbón; AMOLED usa negro puro (#000000) para apagar píxeles en pantallas OLED.",
+        );
+        en.insert(Tr::AppearanceDark, "Dark");
+        es.insert(Tr::AppearanceDark, "Oscuro");
+        en.insert(Tr::AppearanceAmoled, "AMOLED");
+        es.insert(Tr::AppearanceAmoled, "AMOLED");
 
         // Power
         en.insert(Tr::PowerPlanUltimate, "Ultimate Performance");

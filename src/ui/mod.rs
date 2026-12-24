@@ -241,6 +241,9 @@ pub struct App {
 
     // Servicios
     pub services_filter: String,
+
+    // Apariencia
+    pub appearance_style: usize,
 }
 
 impl App {
@@ -248,7 +251,12 @@ impl App {
         let ctx = &cc.egui_ctx;
         theme::setup_fonts(ctx);
         let accent_idx = settings.accent % ACCENTS.len();
-        let p = Palette::new(accent_idx);
+        let appearance_style = settings.appearance_style;
+        let p = if appearance_style == 1 {
+            Palette::new_amoled(accent_idx)
+        } else {
+            Palette::new(accent_idx)
+        };
         theme::apply_style(ctx, &p);
 
         if let Ok(handle) = cc.window_handle() {
@@ -318,6 +326,7 @@ impl App {
             bench: None,
             bench_rx: None,
             services_filter: "All".to_string(),
+            appearance_style,
         };
         app.spawn_load_adapters(ctx);
         app
@@ -1302,6 +1311,23 @@ impl App {
     pub fn set_refresh_secs(&mut self, secs: u64) {
         self.settings.refresh_secs = secs.clamp(1, 10);
         let _ = self.settings.save();
+    }
+
+    pub fn set_appearance_style(&mut self, ctx: &Context, style: usize) {
+        self.settings.appearance_style = style;
+        let accent_idx = self.accent_idx % ACCENTS.len();
+        self.p = if style == 1 {
+            Palette::new_amoled(accent_idx)
+        } else {
+            Palette::new(accent_idx)
+        };
+        theme::apply_style(ctx, &self.p);
+        let _ = self.settings.save();
+        let name = if style == 1 { "AMOLED" } else { "Dark" };
+        self.toast(
+            format!("Appearance style: {}", name),
+            ToastKind::Info,
+        );
     }
 
     pub fn relaunch_admin(&mut self, ctx: &Context) {

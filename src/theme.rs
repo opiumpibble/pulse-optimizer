@@ -124,6 +124,38 @@ impl Palette {
             pink: Color32::from_rgb(0xE9, 0xA2, 0xC6),
         }
     }
+
+    /// Paleta AMOLED: superficies negro puro (#000000) para apagar píxeles en pantallas OLED.
+    /// Los bordes son sutiles y el texto es blanco/gris para máximo contraste.
+    pub fn new_amoled(accent_idx: usize) -> Self {
+        let a = &ACCENTS[accent_idx % ACCENTS.len()];
+        Self {
+            accent: a.primary,
+            accent2: a.secondary,
+            accent_soft: with_alpha(a.primary, 26),
+            on_accent: Color32::from_rgb(0x00, 0x00, 0x00),
+            // Superficies negro puro (AMOLED)
+            bg: Color32::from_rgb(0x00, 0x00, 0x00),
+            sidebar: Color32::from_rgb(0x00, 0x00, 0x00),
+            card: Color32::from_rgb(0x0A, 0x0A, 0x0A),
+            card_2: Color32::from_rgb(0x0F, 0x0F, 0x0F),
+            card_hover: Color32::from_rgb(0x15, 0x15, 0x15),
+            border: Color32::from_rgb(0x1A, 0x1A, 0x1A),
+            border_strong: Color32::from_rgb(0x2A, 0x2A, 0x2A),
+            // Tipografía blanco / gris para contraste máximo
+            text: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+            text_2: Color32::from_rgb(0xB3, 0xB3, 0xB3),
+            muted: Color32::from_rgb(0x52, 0x52, 0x52),
+            // Semánticos
+            green: Color32::from_rgb(0x6F, 0xD6, 0xA4),
+            amber: Color32::from_rgb(0xEC, 0xBC, 0x74),
+            red: Color32::from_rgb(0xEE, 0x7E, 0x7E),
+            blue: Color32::from_rgb(0x86, 0xB4, 0xF5),
+            violet: Color32::from_rgb(0xB7, 0xA6, 0xF5),
+            cyan: Color32::from_rgb(0x8D, 0xEB, 0xFF),
+            pink: Color32::from_rgb(0xE9, 0xA2, 0xC6),
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

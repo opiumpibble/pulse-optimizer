@@ -17,6 +17,9 @@ pub struct Settings {
     /// Idioma de la interfaz.
     #[serde(default)]
     pub language: Language,
+    /// Estilo de apariencia: 0 = Dark (Linear), 1 = AMOLED (pure black).
+    #[serde(default)]
+    pub appearance_style: usize,
 }
 
 fn default_refresh() -> u64 {
@@ -29,6 +32,7 @@ impl Default for Settings {
             accent: 0,
             refresh_secs: 1,
             language: Language::En,
+            appearance_style: 0,
         }
     }
 }

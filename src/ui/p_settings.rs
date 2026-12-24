@@ -69,6 +69,7 @@ impl App {
 
         let mut new_accent: Option<usize> = None;
         let mut new_refresh: Option<u64> = None;
+        let mut new_appearance: Option<usize> = None;
         let mut open_folder = false;
         let mut restore_backups = false;
         let mut do_admin = false;
@@ -112,6 +113,43 @@ impl App {
                         for (i, a) in ACCENTS.iter().enumerate() {
                             if accent_tile(ui, &p, a.name(), a.primary, i == accent_idx) {
                                 new_accent = Some(i);
+                            }
+                        }
+                    });
+                });
+                ui.add_space(12.0);
+
+                // ---------------------------------------------------------------
+                // Appearance style
+                // ---------------------------------------------------------------
+                widgets::card_frame(&p).show(ui, |ui| {
+                    widgets::card_title(
+                        ui,
+                        &p,
+                        tr(Tr::AppearanceStyleTitle),
+                        Some(Icon::Gauge),
+                        p.accent,
+                    );
+                    ui.add_space(2.0);
+                    ui.label(
+                        egui::RichText::new(tr(Tr::AppearanceStyleDesc))
+                            .font(font_reg(12.0))
+                            .color(p.text_2),
+                    );
+                    ui.add_space(10.0);
+                    let appearance_style = self.settings.appearance_style;
+                    ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+                        let styles = [
+                            (Tr::AppearanceDark, "Dark"),
+                            (Tr::AppearanceAmoled, "AMOLED"),
+                        ];
+                        for (i, (key, label)) in styles.iter().enumerate() {
+                            let selected = appearance_style == i;
+                            if widgets::chip(ui, &p, label, selected, p.accent).clicked()
+                                && !selected
+                            {
+                                new_appearance = Some(i);
                             }
                         }
                     });
@@ -386,6 +424,9 @@ impl App {
                 format!("{} {} {}", tr(Tr::MonitorSection), secs, tr(Tr::Sec)),
                 ToastKind::Info,
             );
+        }
+        if let Some(style) = new_appearance {
+            self.set_appearance_style(&ctx, style);
         }
         if open_folder {
             self.open_data_folder();
