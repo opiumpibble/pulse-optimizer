@@ -18,3 +18,4 @@ assets/*.jpg
 assets/*.gif
 !assets/social-preview.svg
 !assets/banner.png
+!assets/banner.jpg
