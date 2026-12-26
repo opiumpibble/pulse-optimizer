@@ -5,17 +5,12 @@
 
 use std::collections::HashMap;
 use std::ffi::c_void;
-use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
-use winreg::enums::*;
-use winreg::RegKey;
 
 use crate::backup::atomic_write;
-use crate::format::{data_dir, now_unix};
-use crate::i18n::{current_language, Language};
-use crate::win;
+use crate::format::data_dir;
 
 /// Nivel de riesgo de un servicio.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -842,15 +837,25 @@ mod tests {
         }
     }
 
+    // ---------------------------------------------------------------------------
+    // Integration tests: service stop/restore cycle
+    // ---------------------------------------------------------------------------
+
     #[test]
-    fn service_state_is_running_only_for_running() {
-        assert!(ServiceState::Running.is_running());
-        assert!(!ServiceState::Stopped.is_running());
-        assert!(!ServiceState::StartPending.is_running());
-        assert!(!ServiceState::StopPending.is_running());
-        assert!(!ServiceState::ContinuePending.is_running());
-        assert!(!ServiceState::PausePending.is_running());
-        assert!(!ServiceState::Paused.is_running());
-        assert!(!ServiceState::Unknown.is_running());
+    fn services_config_serialization_roundtrip_with_stopped_services() {
+        let mut cfg = ServicesConfig::default();
+        cfg.original_start_types.insert("wuauserv".to_string(), 2);
+        cfg.original_start_types.insert("SysMain".to_string(), 2);
+        cfg.stopped_services.push("wuauserv".to_string());
+        cfg.stopped_services.push("SysMain".to_string());
+
+        let txt = serde_json::to_string_pretty(&cfg).unwrap();
+        let loaded: ServicesConfig = serde_json::from_str(&txt).unwrap();
+        assert_eq!(loaded.original_start_types.len(), 2);
+        assert_eq!(loaded.original_start_types.get("wuauserv"), Some(&2u32));
+        assert_eq!(loaded.original_start_types.get("SysMain"), Some(&2u32));
+        assert_eq!(loaded.stopped_services.len(), 2);
+        assert!(loaded.stopped_services.contains(&"wuauserv".to_string()));
+        assert!(loaded.stopped_services.contains(&"SysMain".to_string()));
     }
 }

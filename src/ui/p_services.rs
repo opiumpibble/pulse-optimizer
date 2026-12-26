@@ -2,8 +2,8 @@
 
 use crate::i18n::{tr, Tr};
 use crate::services::{
-    apply_gamer_preset, inspect, revert_all, set_start_type, start, stop, ServiceDef, ServiceRisk,
-    ServiceState, StartType, SERVICES,
+    apply_gamer_preset, inspect, revert_all, set_start_type, stop, ServiceDef, ServiceState,
+    StartType, SERVICES,
 };
 use crate::theme::{font_bold, font_reg, font_semi, Palette};
 use crate::ui::{App, ToastKind};

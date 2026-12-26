@@ -548,16 +548,6 @@ impl Gaming {
             format!("Failed to persist boost recovery state before applying changes: {e}")
         })?;
 
-        // Track what was successfully applied so we can roll back on failure.
-        let mut plan_applied = false;
-        let mut priority_applied = false;
-        let mut affinity_applied = false;
-        let mut standby_purged = false;
-        let mut notifications_muted = false;
-        let mut wu_paused = false;
-        let mut timer_changed = false;
-        let mut suspended_pids: Vec<u32> = Vec::new();
-
         // -----------------------------------------------------------------
         // STEP 2: Apply boost actions with rollback on failure.
         // -----------------------------------------------------------------
@@ -570,7 +560,6 @@ impl Gaming {
         let mut applied_kind = want;
         match power::set_power_plan(want) {
             Ok(()) => {
-                plan_applied = true;
                 notes.push(note(
                     format!(
                         "{}: {}",
@@ -584,7 +573,6 @@ impl Gaming {
                 if want == PowerKind::Ultimate {
                     match power::set_power_plan(PowerKind::High) {
                         Ok(()) => {
-                            plan_applied = true;
                             applied_kind = PowerKind::High;
                             notes.push(note(
                                 format!(
@@ -618,7 +606,6 @@ impl Gaming {
                     Ok(prev) => {
                         pers.prev_priority = prev;
                         pers.priority_changed = true;
-                        priority_applied = true;
                         notes.push(note(
                             format!("{}: {}", t("Priority", "Prioridad"), game.priority.label()),
                             true,
@@ -643,7 +630,6 @@ impl Gaming {
                         Ok(Some(prev)) => {
                             pers.prev_affinity = Some(prev);
                             pers.affinity_changed = true;
-                            affinity_applied = true;
                             notes.push(note(
                                 format!("CPU: {} {}", cores.len(), t("cores", "núcleos")),
                                 true,
@@ -665,7 +651,6 @@ impl Gaming {
         // 2c) Purga de la lista de espera (standby) de memoria.
         if self.cfg.purge_standby {
             if purge_standby_list() {
-                standby_purged = true;
                 notes.push(note(
                     t("Standby memory purged", "Memoria en espera liberada"),
                     true,
@@ -696,7 +681,6 @@ impl Gaming {
             } else if write_toast_enabled(Some(0)) {
                 pers.toast_changed = true;
                 pers.toast_prev = prev;
-                notifications_muted = true;
                 notes.push(note(
                     t("Notifications muted", "Notificaciones silenciadas"),
                     true,
@@ -733,7 +717,6 @@ impl Gaming {
                     Some(_) => match wu_stop() {
                         Ok(()) => {
                             pers.wu_stopped = true;
-                            wu_paused = true;
                             notes.push(note(
                                 t("Windows Update paused", "Windows Update pausado"),
                                 true,
@@ -758,7 +741,6 @@ impl Gaming {
                 pers.timer_prev = Some(prev);
                 if win::set_timer_resolution(5000).is_ok() {
                     pers.timer_changed = true;
-                    timer_changed = true;
                     notes.push(note(
                         t("Timer resolution 0.5 ms", "Temporizador a 0.5 ms"),
                         true,
@@ -817,7 +799,6 @@ impl Gaming {
                     }
                     if suspend_process(pr.pid) {
                         pers.suspended.push((pr.pid, pr.name.clone()));
-                        suspended_pids.push(pr.pid);
                         count += 1;
                     }
                 }
