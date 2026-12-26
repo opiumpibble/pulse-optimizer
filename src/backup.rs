@@ -434,7 +434,6 @@ impl BackupStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Write;
 
     fn temp_dir() -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!("pulse-test-backup-{}", std::process::id()));

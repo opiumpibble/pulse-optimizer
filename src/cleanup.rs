@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
-use crate::format::{app_data_roaming, local_app_data, program_data, windows_dir};
+use crate::format::{local_app_data, program_data, windows_dir};
 use crate::win;
 
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;

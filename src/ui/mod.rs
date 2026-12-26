@@ -15,8 +15,8 @@ use std::time::{Duration, Instant};
 
 use eframe::CreationContext;
 use egui::{
-    vec2, Align, Align2, Color32, Context, CornerRadius, Frame, Id, Key, Layout, Margin, Modifiers,
-    Order, RichText, ScrollArea, Sense, Stroke, StrokeKind, Ui, ViewportCommand,
+    vec2, Align, Align2, Color32, Context, CornerRadius, Frame, Id, Key, Layout, Margin,
+    Modifiers, Order, RichText, ScrollArea, Sense, Stroke, StrokeKind, Ui, ViewportCommand,
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use sysinfo::System;
@@ -29,10 +29,6 @@ use crate::i18n::{tr, Language, Tr};
 use crate::monitor::{Monitor, ProcInfo};
 use crate::netops::{self, AdapterInfo, BenchResult};
 use crate::power::{self, PowerKind};
-use crate::services::{
-    apply_gamer_preset, find_by_id, find_by_service_name, inspect, revert_all, set_start_type,
-    start, stop, ServiceDef, ServiceRisk, ServiceState, StartType, SERVICES,
-};
 use crate::settings::Settings;
 use crate::startup::{self, StartupEntry};
 use crate::theme::{self, font_bold, font_reg, font_semi, mix, with_alpha, Palette, ACCENTS};

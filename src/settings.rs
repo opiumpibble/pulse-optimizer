@@ -1,7 +1,7 @@
 //! Ajustes persistentes de la aplicación.
 
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use crate::backup::atomic_write;
 use crate::format::data_dir;
