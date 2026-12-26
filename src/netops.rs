@@ -139,6 +139,7 @@ pub struct BenchResult {
 }
 
 /// Mide la latencia media de resolución DNS de cada preset (2 consultas por servidor).
+/// Valida que nslookup realmente devuelva una IP antes de contar el tiempo.
 pub fn bench_dns() -> Vec<BenchResult> {
     let mut servers: Vec<&str> = Vec::new();
     for (_, _, list) in DNS_PRESETS {
@@ -154,17 +155,22 @@ pub fn bench_dns() -> Vec<BenchResult> {
 $results = @()
 foreach ($s in @({server_list})) {{
   $times = @()
-  $ok = $true
   foreach ($i in 1..2) {{
-    try {{
-      $sw = [System.Diagnostics.Stopwatch]::StartNew()
-      Resolve-DnsName -Name 'www.microsoft.com' -Server $s -Type A -DnsOnly -QuickTimeout -ErrorAction Stop | Out-Null
-      $sw.Stop()
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $result = nslookup www.microsoft.com $s 2>&1
+    $sw.Stop()
+    $ok = $false
+    if ($LASTEXITCODE -eq 0 -and $result -match 'Address:.*\d+\.\d+\.\d+\.\d+') {{
+      $ok = $true
+    }}
+    if ($ok) {{
       $times += $sw.Elapsed.TotalMilliseconds
-    }} catch {{ $ok = $false }}
+    }}
   }}
   $ms = $null
-  if ($ok -and $times.Count -gt 0) {{ $ms = [math]::Round((($times | Measure-Object -Average).Average), 1) }}
+  if ($times.Count -gt 0) {{
+    $ms = [math]::Round((($times | Measure-Object -Average).Average), 1)
+  }}
   $results += [pscustomobject]@{{ server = $s; ms = $ms }}
 }}
 ConvertTo-Json -InputObject $results -Compress
@@ -181,7 +187,11 @@ ConvertTo-Json -InputObject $results -Compress
     let Ok(stdout) = win::run_powershell(&script) else {
         return out;
     };
-    let Ok(value) = serde_json::from_str::<serde_json::Value>(stdout.trim()) else {
+    let trimmed = stdout.trim();
+    if trimmed.is_empty() {
+        return out;
+    }
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(trimmed) else {
         return out;
     };
     let items: Vec<serde_json::Value> = match value {
@@ -198,6 +208,42 @@ ConvertTo-Json -InputObject $results -Compress
             .find(|r| r.server.eq_ignore_ascii_case(server))
         {
             entry.ms = ms;
+        }
+    }
+    out
+}
+
+/// Mide la latencia ICMP (ping) real hacia cada servidor DNS usando ping.exe.
+/// Devuelve ms por servidor o None si no responde.
+pub fn bench_ping() -> Vec<BenchResult> {
+    let mut out: Vec<BenchResult> = DNS_PRESETS
+        .iter()
+        .map(|(label, _, list)| BenchResult {
+            label,
+            server: list[0],
+            ms: None,
+        })
+        .collect();
+    for entry in out.iter_mut() {
+        let Ok(output) = std::process::Command::new("ping")
+            .args(["-n", "2", "-w", "2000", entry.server])
+            .output()
+        else {
+            continue;
+        };
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        // Buscar líneas tipo "Respuesta desde X.X.X.X: bytes=32 tiempo=XXms TTL=XX"
+        let mut times: Vec<f64> = Vec::new();
+        for line in stdout.lines() {
+            if let Some(t) = line.split("tiempo=").nth(1).and_then(|s| s.split("ms").next()) {
+                if let Ok(ms) = t.trim().parse::<f64>() {
+                    times.push(ms);
+                }
+            }
+        }
+        if !times.is_empty() {
+            let avg: f64 = times.iter().sum::<f64>() / times.len() as f64;
+            entry.ms = Some((avg * 10.0).round() / 10.0);
         }
     }
     out

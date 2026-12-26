@@ -234,6 +234,8 @@ pub struct App {
     pub net_busy: Option<String>,
     pub bench: Option<Vec<BenchResult>>,
     pub bench_rx: Option<Receiver<Vec<BenchResult>>>,
+    pub ping_bench: Option<Vec<BenchResult>>,
+    pub ping_bench_rx: Option<Receiver<Vec<BenchResult>>>,
 
     // Servicios
     pub services_filter: String,
@@ -327,6 +329,8 @@ impl App {
             net_busy: None,
             bench: None,
             bench_rx: None,
+            ping_bench: None,
+            ping_bench_rx: None,
             services_filter: "All".to_string(),
             appearance_style,
         };
@@ -1147,6 +1151,20 @@ impl App {
         });
     }
 
+    pub fn start_ping_bench(&mut self, ctx: &Context) {
+        if self.ping_bench_rx.is_some() {
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        self.ping_bench_rx = Some(rx);
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let res = netops::bench_ping();
+            let _ = tx.send(res);
+            ctx.request_repaint();
+        });
+    }
+
     fn handle_net_msgs(&mut self) {
         if let Some(rx) = &self.net_rx {
             match rx.try_recv() {
@@ -1199,6 +1217,17 @@ impl App {
                     self.toast(tr(Tr::DnsBenchRunning), ToastKind::Info);
                 }
                 Err(mpsc::TryRecvError::Disconnected) => self.bench_rx = None,
+                Err(mpsc::TryRecvError::Empty) => {}
+            }
+        }
+        if let Some(rx) = &self.ping_bench_rx {
+            match rx.try_recv() {
+                Ok(results) => {
+                    self.ping_bench_rx = None;
+                    self.ping_bench = Some(results);
+                    self.toast(tr(Tr::PingRunning), ToastKind::Info);
+                }
+                Err(mpsc::TryRecvError::Disconnected) => self.ping_bench_rx = None,
                 Err(mpsc::TryRecvError::Empty) => {}
             }
         }

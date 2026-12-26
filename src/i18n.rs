@@ -301,6 +301,15 @@ pub enum Tr {
     DnsBenchNoResponse,
     DnsBenchNote,
 
+    PingTitle,
+    PingDesc,
+    PingBtn,
+    PingRunning,
+    PingResult,
+    PingBest,
+    PingNoResponse,
+    PingNote,
+
     // Juego / Modo Juego
     NavGaming,
     GamingTitle,
@@ -1303,6 +1312,32 @@ impl Translator {
         es.insert(Tr::DnsBenchNoResponse, "Sin respuesta");
         en.insert(Tr::DnsBenchNote, "Faster DNS doesn't increase your connection speed, but reduces the wait when opening pages. Test uses real A queries to www.microsoft.com.");
         es.insert(Tr::DnsBenchNote, "Un DNS más rápido no aumenta la velocidad de tu conexión, pero reduce el tiempo de espera al abrir páginas. La prueba usa consultas A reales a www.microsoft.com.");
+
+        en.insert(Tr::PingTitle, "Ping (ICMP)");
+        es.insert(Tr::PingTitle, "Ping (ICMP)");
+        en.insert(Tr::PingDesc, "Sends ICMP echo requests to each DNS server to measure real network round-trip latency.");
+        es.insert(Tr::PingDesc, "Envía solicitudes de eco ICMP a cada servidor DNS para medir la latencia de ida y vuelta real de la red.");
+        en.insert(Tr::PingBtn, "Measure Ping");
+        es.insert(Tr::PingBtn, "Medir ping");
+        en.insert(
+            Tr::PingRunning,
+            "Measuring ping to 4 DNS servers… (may take a few seconds)",
+        );
+        es.insert(
+            Tr::PingRunning,
+            "Midiendo ping a 4 servidores DNS… (puede tardar unos segundos)",
+        );
+        en.insert(Tr::PingResult, "ms");
+        es.insert(Tr::PingResult, "ms");
+        en.insert(Tr::PingBest, "Fastest ping from your connection: {} ({} ms)");
+        es.insert(
+            Tr::PingBest,
+            "El ping más rápido desde tu conexión es {} ({} ms)",
+        );
+        en.insert(Tr::PingNoResponse, "No response");
+        es.insert(Tr::PingNoResponse, "Sin respuesta");
+        en.insert(Tr::PingNote, "Ping measures actual network latency, not DNS resolution. Some servers block ICMP and will show no response.");
+        es.insert(Tr::PingNote, "El ping mide la latencia real de la red, no la resolución de DNS. Algunos servidores bloquean ICMP y mostrarán sin respuesta.");
 
         // Juego / Modo Juego
         en.insert(Tr::NavGaming, "Gaming");
