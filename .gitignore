@@ -2,6 +2,11 @@
 target/
 **/*.rs.bk
 
+# Compiled binaries & debug symbols (never commit binaries to the repo)
+*.exe
+*.pdb
+*.dll
+
 # IDE
 .vscode/
 .idea/
