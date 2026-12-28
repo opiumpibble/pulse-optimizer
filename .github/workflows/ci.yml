@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   push:
@@ -118,7 +118,7 @@ jobs:
           path: artifacts
 
       - name: Upload to release
-        uses: softprops/action-gh-release@v2.0.0
+        uses: softprops/action-gh-release@v3.1.0
         with:
           files: artifacts/pulse-optimizer.exe
         env:
